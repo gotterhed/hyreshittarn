@@ -55,8 +55,8 @@ module.exports = [
   { id: 'lundbergs', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter/orebro', multiCity: true, urlMustMatch: '/orebro/', scroll: true },
 
   // Marknadsplats som många värdar (Lansa, K2A, Stigsdotter m.fl.) annonserar på
-  { id: 'k2a', name: 'K2A', site: 'https://k2a.se', type: 'generic', url: 'https://k2a.se/bo-hos-oss/sok-ledigt/', multiCity: true },
   // HomeQ pausad 2026-12-17: deras användarvillkor förbjuder skrapning för söktjänster (katalogskydd).
-  // Hyresvärdarna där hämtas i stället från deras egna sajter där det går.
+  // HomeQ-värdar i Örebro (dec 2026): Lansa, Fastiella, Slättö, Riksbyggen, K2A, Sveafastigheter, Willhem, Akka, HSB, Boet m.fl.
+  // Willhem visar ingen Örebro på egen sajt; K2A visar bara projektet Glidplanet (inga enskilda lägenheter).
   // { id: 'homeq', name: 'HomeQ', site: 'https://www.homeq.se', type: 'generic', url: 'https://www.homeq.se/search?selectedShapes=municipality.1880', marketplace: true, nextButton: 'button:has-text("arrow_forward_ios")' },
 ];

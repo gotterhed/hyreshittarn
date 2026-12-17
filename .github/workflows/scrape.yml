@@ -74,6 +74,7 @@ jobs:
         run: node run.js
 
       - name: Publicera annonserna i Supabase (bara för inloggade)
+        continue-on-error: true
         working-directory: scraper
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://pspodizkefqrdodzqghp.supabase.co' }}

@@ -85,4 +85,5 @@ drop policy if exists "inloggade läser annonser" on public.feed;
 create policy "inloggade läser annonser" on public.feed for select to authenticated using (true);
 revoke all on public.feed from anon;
 grant select on public.feed to authenticated;
+grant select, insert, update, delete on public.feed to service_role;
 grant select, insert, update, delete on public.saved_searches to authenticated;

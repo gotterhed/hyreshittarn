@@ -28,7 +28,7 @@ module.exports = [
 
   // Privata – egna webbplatser
   { id: 'alvarpettersson', name: 'Alvar Petterssons Fastigheter', site: 'https://www.alvarpetterssons.se', type: 'generic', url: 'https://www.alvarpetterssons.se/hyresledigt/' },
-  { id: 'behrn', name: 'Behrn Fastigheter', site: 'https://behrn.se', type: 'generic', url: 'https://behrn.se/hyresledigt/' },
+  { id: 'behrn', name: 'Behrn Fastigheter', site: 'https://behrn.se', type: 'generic', url: 'https://behrn.se/hyresledigt/', clickText: 'Bostad' },
   { id: 'aqv', name: 'Carlsson & Åqvist', site: 'https://aqv.se', type: 'generic', url: 'https://aqv.se/hyresledigt/', linkPattern: 'ledig lägenhet', detail: true },
   { id: 'egeryds', name: 'Egeryds Fastigheter', site: 'https://egerydsfastigheter.se', type: 'generic', url: 'https://annonser.egerydsfastigheter.se/', multiCity: true },
   { id: 'ivarssons', name: 'Ivarssons Fastigheter', site: 'https://ivarssons.com', type: 'generic', url: 'https://ivarssons.com/?category__=hyreslagenheter' },
@@ -52,7 +52,7 @@ module.exports = [
 
   // Stora/nationella värdar
   { id: 'heimstaden', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: 'https://heimstaden.com/se/sok-lagenhet/?text=%C3%B6rebro&display_mode=picture', multiCity: true },
-  { id: 'lundbergs', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter/', multiCity: true, urlMustMatch: '/orebro/' },
+  { id: 'lundbergs', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter/orebro', multiCity: true, urlMustMatch: '/orebro/', scroll: true },
 
   // Marknadsplats som många värdar (Lansa, K2A, Stigsdotter m.fl.) annonserar på
   { id: 'homeq', name: 'HomeQ', site: 'https://www.homeq.se', type: 'generic', url: 'https://www.homeq.se/search?selectedShapes=municipality.1880', marketplace: true, nextButton: 'button:has-text("arrow_forward_ios")' },

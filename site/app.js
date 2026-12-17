@@ -8,6 +8,8 @@
   const EMOJI = ['🏠', '🏡', '🏢', '🛋️', '🪴', '🔑', '🏘️'];
   const GRADS = ['#ffe1d6,#ffc2d6', '#e3dcff,#c9f1ff', '#fff2b8,#ffd6c2', '#d9f7c6,#c9f1ff', '#ffd6ec,#e3dcff'];
   const DAY = 864e5;
+  // In a Claude Artifact remote images and map tiles are blocked: show illustrated placeholders, hide the map.
+  const SNAPSHOT = !!window.HH_SNAPSHOT;
 
   const FAV_KEY = 'hh:favs';
   const SEEN_KEY = 'hh:lastVisit';
@@ -129,7 +131,7 @@
     const facts = [l.rooms != null && `${String(l.rooms).replace('.', ',')} rum`, l.size != null && `${String(l.size).replace('.', ',')} m²`, niceDate(l.availableFrom) && `📅 ${niceDate(l.availableFrom)}`].filter(Boolean);
     const where = [l.district, l.zone !== 'Övrigt' && l.district !== l.zone ? l.zone : null].filter(Boolean).join(' · ');
     return `<a class="card" href="${esc(l.url)}" target="_blank" rel="noopener" style="animation-delay:${Math.min(i, 12) * 35}ms">
-      <div class="media">${l.img ? `<img src="${esc(l.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',innerHTML:'<span>🏠</span>'}))">` : placeholder(l)}
+      <div class="media">${l.img && !SNAPSHOT ? `<img src="${esc(l.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',innerHTML:'<span>🏠</span>'}))">` : placeholder(l)}
         <div class="badges">${badges.join('')}</div>
         <button class="fav ${favs.has(l.id) ? 'on' : ''}" data-fav="${l.id}" aria-label="Spara">${favs.has(l.id) ? '♥' : '♡'}</button>
       </div>
@@ -193,6 +195,10 @@
   }
 
   function updateLive(updatedAt) {
+    if (SNAPSHOT) {
+      $('#liveText').textContent = `Ögonblicksbild ${new Date(updatedAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })} · ${DATA.length} bostäder`;
+      return;
+    }
     const next = Math.max(0, 15 - Math.round((Date.now() - Date.parse(updatedAt)) / 6e4) % 15);
     $('#liveText').textContent = `Uppdaterad ${ago(updatedAt)} · ${DATA.length} bostäder från ${SOURCES.filter(s => s.ok && s.count).length || '–'} hyresvärdar`;
     $('#live').title = `Senast hämtat ${new Date(updatedAt).toLocaleString('sv-SE')}. Nästa hämtning om ca ${next} min.`;
@@ -273,7 +279,8 @@
       console.error(e);
     }
   }
+  if (SNAPSHOT) document.querySelector('.seg').hidden = true;
   $('#grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton"></div>').join('');
   load(true);
-  setInterval(load, 5 * 60 * 1000); // pick up new scrapes without reload
+  if (!SNAPSHOT) setInterval(load, 5 * 60 * 1000); // pick up new scrapes without reload
 })();

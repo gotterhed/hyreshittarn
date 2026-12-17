@@ -53,8 +53,8 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://pspodizkefqrdodzqghp.supabase.co' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          MAIL_FROM: ${{ vars.MAIL_FROM }}
-          SITE_URL: ${{ vars.SITE_URL || 'https://gotterhed.github.io/hyreshittarn/' }}
+          MAIL_FROM: ${{ vars.MAIL_FROM || 'Hyreshittan <bevakning@lagenhetsradarn.se>' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://lagenhetsradarn.se/' }}
         run: node notify.js
 
       - name: Spara data i data-grenen

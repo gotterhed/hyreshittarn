@@ -28,7 +28,8 @@
   const fmt = n => n == null ? '–' : n.toLocaleString('sv-SE');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const roomKey = r => r == null ? null : (r >= 5 ? '5+' : String(Math.floor(r)));
-  const isNew = l => Date.now() - Date.parse(l.firstSeen) < DAY;
+  let BASE = 0; // first import: everything shares the earliest firstSeen and isn't "new"
+  const isNew = l => Date.parse(l.firstSeen) > BASE + 6e4 && Date.now() - Date.parse(l.firstSeen) < DAY;
   const hashStr = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) >>> 0;
   function moveDays(l) {
     if (!l.availableFrom || /omgående/i.test(l.availableFrom)) return 0;
@@ -126,7 +127,7 @@
   function card(l, i) {
     const badges = [];
     if (isNew(l)) badges.push('<span class="badge new">✨ Ny</span>');
-    else if (lastVisit && Date.parse(l.firstSeen) > lastVisit) badges.push('<span class="badge new">Ny sedan sist</span>');
+    else if (lastVisit && Date.parse(l.firstSeen) > Math.max(lastVisit, BASE + 6e4)) badges.push('<span class="badge new">Ny sedan sist</span>');
     if (l.type !== 'Lägenhet') badges.push(`<span class="badge ${l.type.toLowerCase()}">${l.type}</span>`);
     const facts = [l.rooms != null && `${String(l.rooms).replace('.', ',')} rum`, l.size != null && `${String(l.size).replace('.', ',')} m²`, niceDate(l.availableFrom) && `📅 ${niceDate(l.availableFrom)}`].filter(Boolean);
     const where = [l.district, l.zone !== 'Övrigt' && l.district !== l.zone ? l.zone : null].filter(Boolean).join(' · ');
@@ -269,6 +270,7 @@
         fetch('data/sources.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({ sources: [] })),
       ]);
       DATA = d.listings || [];
+      BASE = Math.min(...DATA.map(l => Date.parse(l.firstSeen)));
       SOURCES = s.sources || [];
       renderSources();
       updateLive(d.updatedAt);
@@ -279,7 +281,7 @@
       console.error(e);
     }
   }
-  if (SNAPSHOT) document.querySelector('.seg').hidden = true;
+  if (SNAPSHOT) document.querySelector('.seg').style.display = 'none';
   $('#grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton"></div>').join('');
   load(true);
   if (!SNAPSHOT) setInterval(load, 5 * 60 * 1000); // pick up new scrapes without reload

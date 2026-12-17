@@ -63,23 +63,7 @@
 
   // ---------- filtering ----------
   function matches(l, skip) {
-    if (S.q) {
-      const hay = `${l.address} ${l.district || ''} ${l.textDistrict || ''} ${l.zone} ${l.landlord} ${l.snippet || ''}`.toLowerCase();
-      if (!S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w))) return false;
-    }
-    if (skip !== 'types' && S.types.length && !S.types.includes(l.type)) return false;
-    if (skip !== 'zones' && S.zones.length && !S.zones.includes(l.zone)) return false;
-    if (skip !== 'districts' && S.districts.length && !S.districts.includes(l.district)) return false;
-    if (skip !== 'rooms' && S.rooms.length && !S.rooms.includes(roomKey(l.rooms))) return false;
-    if (S.rentMax < 25000 && l.rent != null && l.rent > S.rentMax) return false;
-    if (S.sizeMin > 0 && (l.size == null || l.size < S.sizeMin)) return false;
-    if (S.sizeMax < 150 && l.size != null && l.size > S.sizeMax) return false;
-    if (S.move) {
-      const d = moveDays(l);
-      if (d == null) return false;
-      if (S.move === 'now' ? d > 0 : d > +S.move) return false;
-    }
-    if (skip !== 'landlords' && S.landlords.length && !S.landlords.includes(l.landlord)) return false;
+    if (!HHFilter.matches(l, S, skip)) return false;
     if (S.onlyNew && !isNew(l)) return false;
     if (S.onlyFav && !favs.has(l.id)) return false;
     return true;
@@ -262,6 +246,13 @@
   $('#applyFilters').addEventListener('click', () => drawer(false));
   $('#scrim').addEventListener('click', () => drawer(false));
   window.addEventListener('scroll', () => $('#hero').classList.toggle('compact', scrollY > 80), { passive: true });
+
+  // Used by account.js (bevakningar)
+  window.HH = {
+    getFilters: () => { const { sort, onlyFav, onlyNew, ...f } = S; return JSON.parse(JSON.stringify(f)); },
+    applyFilters: f => { S = Object.assign(defaults(), f, { sort: S.sort }); render(); scrollTo({ top: 0, behavior: 'smooth' }); },
+    countMatches: f => DATA.filter(l => HHFilter.matches(l, f)).length,
+  };
 
   // ---------- data ----------
   async function load(first) {

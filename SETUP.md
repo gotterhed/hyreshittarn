@@ -1,0 +1,75 @@
+# Slå på inloggning och bevakningsmejl
+
+Allt är redan byggt. Det som saknas är konton och nycklar, och de skapar du själv. Räkna med ungefär 30 minuter.
+Sajten ligger kvar på GitHub Pages och behöver ingen annan server.
+
+## 0. Domän (rekommenderas)
+
+Resend skickar bara mejl till andra mottagare än dig själv när avsändardomänen är verifierad.
+Köp en domän, till exempel `hyreshittan.se`, hos Loopia, One.com eller Namecheap för runt 100–150 kr om året.
+Peka den gärna mot GitHub Pages också. Det görs under Settings → Pages → Custom domain.
+
+## 1. Supabase (inloggning + databas)
+
+1. Skapa ett gratiskonto på https://supabase.com och välj **New project**. Välj region **Stockholm (eu-north-1)**.
+2. Öppna **SQL Editor → New query**, klistra in hela `supabase/schema.sql` och tryck **Run**.
+3. Gå till **Authentication → URL Configuration**.
+   - **Site URL:** sajtens adress, t.ex. `https://gotterhed.github.io/hyreshittarn/` (eller din domän).
+   - **Redirect URLs:** lägg till samma adress.
+4. Gå till **Authentication → Emails → SMTP Settings** och slå på **Custom SMTP** med Resend.
+   Uppgifterna finns i steg 2. Supabase egen mejl klarar bara några få inloggningsmejl i timmen.
+   - Host `smtp.resend.com`, port `465`, user `resend`, password = din Resend API-nyckel.
+   - Sender: `Hyreshittan <noreply@din-domän.se>`.
+5. Gå till **Project Settings → API**. Där finns tre värden du behöver:
+   - **Project URL**
+   - **anon public** key (publik, får ligga på sajten)
+   - **service_role** key (**hemlig!** Den ska bara läggas som GitHub-hemlighet)
+
+## 2. Resend (mejlutskick)
+
+1. Skapa ett konto på https://resend.com.
+2. Välj **Domains → Add domain**, lägg till din domän och lägg in DNS-posterna hos domänleverantören. Vänta tills domänen är verifierad.
+3. Välj **API Keys → Create API key** med behörigheten "Sending access".
+
+## 3. Lägg in nycklarna
+
+**På sajten.** Redigera `site/config.js` i GitHub direkt i webbläsaren:
+
+```js
+window.HH_CONFIG = {
+  supabaseUrl: 'https://xxxx.supabase.co',
+  supabaseAnonKey: 'eyJ...anon-nyckeln...',
+};
+```
+
+**I GitHub.** Gå till repot → Settings → Secrets and variables → Actions.
+
+| Typ | Namn | Värde |
+|---|---|---|
+| Secret | `SUPABASE_URL` | Project URL |
+| Secret | `SUPABASE_SERVICE_ROLE_KEY` | service_role-nyckeln |
+| Secret | `RESEND_API_KEY` | Resend-nyckeln |
+| Variable | `MAIL_FROM` | `Hyreshittan <bevakning@din-domän.se>` |
+| Variable | `SITE_URL` | sajtens adress, t.ex. `https://hyreshittan.se` |
+
+## Så fungerar det
+
+1. En besökare trycker **Logga in** och anger sin mejl. Då kommer en inloggningslänk, utan lösenord.
+2. Besökaren ställer in sina filter och trycker **🔔 Bevaka sökningen**. Filtren sparas i Supabase. Max 10 bevakningar per person.
+3. Var 15:e minut hämtar GitHub Actions nya annonser. Därefter jämför `scraper/notify.js` de nya annonserna med alla aktiva bevakningar och mejlar träffarna via Resend. Samma annons mejlas aldrig två gånger.
+4. Varje mejl har en länk för att avsluta bevakningen. Under **Mina bevakningar** på sajten kan man också pausa, visa eller ta bort bevakningar.
+
+## Kostnad
+
+Allt ryms i gratisnivåerna vid normal användning:
+
+- **Supabase:** 50 000 användare.
+- **Resend:** 3 000 mejl i månaden och 100 om dagen. Vid fler mejl kostar Resend cirka 20 USD i månaden.
+- **GitHub:** gratis när repot är publikt.
+
+Domänen är den enda fasta kostnaden.
+
+## Pushnotiser (nästa steg)
+
+Webbpush i mobilen kan byggas på samma grund: en service worker på sajten, en `push_subscriptions`-tabell och utskick från `notify.js`.
+På iPhone fungerar webbpush bara om man först lagt sajten på hemskärmen.

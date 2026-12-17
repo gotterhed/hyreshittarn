@@ -270,6 +270,10 @@ async function main() {
   fs.writeFileSync(DETAIL_CACHE, JSON.stringify(detailCache));
   const mergedStatus = only.length ? [...prevSources.sources.filter(s => !only.includes(s.id)), ...status] : status;
   fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, city: 'Örebro', count: listings.length, listings }, null, 1));
+  // New listings this run (for notify.js). Empty on the very first run so nobody gets flooded.
+  const fresh = prev.listings.length ? listings.filter(l => l.firstSeen === now).map(l => l.id) : [];
+  fs.writeFileSync(path.join(DATA_DIR, 'new.json'), JSON.stringify({ at: now, ids: fresh }));
+  console.log(`${fresh.length} new listings this run`);
   fs.writeFileSync(OUT_SOURCES, JSON.stringify({ updatedAt: now, sources: mergedStatus }, null, 1));
   console.log(`\n${listings.length} listings written to ${OUT}`);
 }

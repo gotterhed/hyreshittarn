@@ -20,6 +20,8 @@ GitHub Actions (var 15:e min)
 
 Webbappen (`site/`) är ren HTML/CSS/JS utan byggsteg. Den laddar `data/listings.json` och filtrerar i webbläsaren.
 
+Inloggning och bevakningsmejl (Supabase + Resend) slås på enligt [SETUP.md](SETUP.md).
+
 ## Lägga till en hyresvärd
 
 Lägg till en rad i `scraper/sources.js`. För de flesta sidor räcker `type: 'generic'` och en `url`;

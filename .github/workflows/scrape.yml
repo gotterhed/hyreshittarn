@@ -46,6 +46,17 @@ jobs:
         working-directory: scraper
         run: node run.js
 
+      - name: Skicka bevakningsmejl
+        continue-on-error: true
+        working-directory: scraper
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node notify.js
+
       - name: Spara data i data-grenen
         run: |
           mkdir -p /tmp/out/cache

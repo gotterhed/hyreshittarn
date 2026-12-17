@@ -26,6 +26,7 @@
       <span class="dot"></span>
       <span id="liveText">Hämtar annonser…</span>
     </div>
+    <button class="account-btn" id="accountBtn" hidden>🔔 <span id="accountLabel">Logga in</span></button>
   </header>
 
   <div class="layout">
@@ -93,6 +94,7 @@
       <div class="toolbar">
         <div class="count"><strong id="count">0</strong> lediga bostäder <span id="newCount" class="new-pill" hidden></span></div>
         <div class="tools">
+          <button class="watch-btn" id="watchBtn" hidden>🔔 Bevaka sökningen</button>
           <label class="toggle"><input type="checkbox" id="onlyNew"> Bara nya (24 h)</label>
           <label class="toggle"><input type="checkbox" id="onlyFav"> ♥ Sparade</label>
           <select id="sort" aria-label="Sortera">
@@ -130,7 +132,16 @@
   </div>
 
   <div class="scrim" id="scrim" hidden></div>
+
+  <dialog id="accountDlg" class="dlg">
+    <button class="icon-btn dlg-x" data-close aria-label="Stäng">✕</button>
+    <div id="dlgBody"></div>
+  </dialog>
+  <div class="toast" id="toast" hidden></div>
   <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script src="config.js"></script>
+  <script src="filter.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="account.js" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* Lägenhetsradarn – inloggning (mejllänk) och bevakningar via Supabase.
+/* Lägenhetsradarn – inloggning (mejl + lösenord), låsning av annonserna och bevakningar via Supabase.
    Aktiveras bara när config.js har supabaseUrl och supabaseAnonKey. */
 (() => {
   const cfg = window.HH_CONFIG || {};
@@ -171,7 +171,35 @@
   }
 
   const open = () => { if (!dlg.open) dlg.showModal(); };
-  const close = () => dlg.close();
+  // While the site is locked the dialog can't be dismissed; it closes by itself once logged in.
+  const close = () => { if (!locked) dlg.close(); };
+
+  // ---------- lock: listings only for logged-in users ----------
+  let locked = false, feedTimer = null;
+  const GATE = 'Lägenhetsradarn är gratis. Skapa ett konto eller logga in för att se alla lediga hyresrätter i Örebro och få mejl när nya dyker upp.';
+  function lock() {
+    locked = true;
+    document.body.classList.add('locked');
+    clearInterval(feedTimer);
+    HH.clearData();
+    $('#liveText').textContent = 'Logga in för att se bostäderna';
+    if (!dlg.open || !$('#authForm')) showLogin(GATE, localStorage.getItem('hh:hasAccount') ? 'login' : 'signup');
+  }
+  async function unlock() {
+    const wasLocked = locked;
+    locked = false;
+    document.body.classList.remove('locked');
+    localStorage.setItem('hh:hasAccount', '1');
+    if (wasLocked && dlg.open && $('#authForm')) dlg.close();
+    await loadFeed();
+    clearInterval(feedTimer);
+    feedTimer = setInterval(loadFeed, 5 * 60 * 1000);
+  }
+  async function loadFeed() {
+    const { data, error } = await sb.from('feed').select('data').eq('id', 1).maybeSingle();
+    if (error || !data) { $('#liveText').textContent = 'Kunde inte hämta annonser just nu'; if (error) console.error(error); return; }
+    HH.setData(data.data);
+  }
 
   async function refresh() {
     if (!user) { searches = []; } else {
@@ -182,11 +210,12 @@
   }
 
   // ---------- events ----------
+  dlg.addEventListener('cancel', e => { if (locked) e.preventDefault(); });
   dlg.addEventListener('click', async e => {
     if (e.target === dlg || e.target.closest('[data-close]')) return close();
     const t = e.target.closest('button');
     if (!t) return;
-    if (t.id === 'logout') { await sb.auth.signOut(); close(); toast('Du är utloggad'); return; }
+    if (t.id === 'logout') { dlg.close(); await sb.auth.signOut(); toast('Du är utloggad'); return; }
     if (t.id === 'deleteAcc') return showDelete();
     if (t.dataset.mode) return t.dataset.mode === 'reset' ? showReset() : showLogin(null, t.dataset.mode);
     const w = searches.find(x => x.id === (t.dataset.show || t.dataset.toggle || t.dataset.del));
@@ -211,10 +240,13 @@
     const { data: { session } } = await sb.auth.getSession();
     user = session ? session.user : null;
     await refresh();
+    if (user) await unlock(); else lock();
     sb.auth.onAuthStateChange(async (ev, s) => {
       const was = user;
       user = s ? s.user : null;
       await refresh();
+      if (user && locked) await unlock();
+      if (!user && !locked) lock();
       if (ev === 'PASSWORD_RECOVERY') return showNewPassword();
       if (!was && user && ev === 'SIGNED_IN') toast(`Inloggad som ${user.email}`);
     });
@@ -225,5 +257,5 @@
     $('#watchBtn').addEventListener('click', () => user ? showSave() : showLogin('Logga in eller skapa ett konto för att bevaka sökningen.'));
   }
 
-  start().catch(e => console.error('Konto kunde inte startas', e));
+  start().catch(e => { console.error('Konto kunde inte startas', e); $('#liveText').textContent = 'Kunde inte ansluta just nu, ladda om sidan'; });
 })();

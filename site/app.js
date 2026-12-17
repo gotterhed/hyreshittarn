@@ -255,19 +255,31 @@
   };
 
   // ---------- data ----------
-  async function load(first) {
+  // Locked mode (Supabase configured): listings come from the database and only logged-in users get them.
+  // account.js calls HH.setData(...) after login. Otherwise (artifact snapshot / no config) read the JSON files.
+  const CFG = window.HH_CONFIG || {};
+  const LOCKED = !SNAPSHOT && !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
+  let firstData = true;
+  function setData(d) {
+    DATA = d.listings || [];
+    BASE = DATA.length ? Math.min(...DATA.map(l => Date.parse(l.firstSeen))) : 0;
+    SOURCES = d.sources || SOURCES;
+    renderSources();
+    updateLive(d.updatedAt);
+    render();
+    if (firstData) { firstData = false; setTimeout(() => localStorage.setItem(SEEN_KEY, Date.now()), 5000); }
+  }
+  window.HH.setData = setData;
+  window.HH.clearData = () => { DATA = []; render(); };
+  window.HH.locked = LOCKED;
+  async function load() {
+    if (LOCKED) return;
     try {
       const [d, s] = await Promise.all([
         fetch('data/listings.json', { cache: 'no-cache' }).then(r => r.json()),
         fetch('data/sources.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({ sources: [] })),
       ]);
-      DATA = d.listings || [];
-      BASE = Math.min(...DATA.map(l => Date.parse(l.firstSeen)));
-      SOURCES = s.sources || [];
-      renderSources();
-      updateLive(d.updatedAt);
-      render();
-      if (first) setTimeout(() => localStorage.setItem(SEEN_KEY, Date.now()), 5000);
+      setData({ ...d, sources: s.sources || [] });
     } catch (e) {
       $('#liveText').textContent = 'Kunde inte hämta annonser just nu';
       console.error(e);
@@ -275,6 +287,6 @@
   }
   if (SNAPSHOT) document.querySelector('.seg').style.display = 'none';
   $('#grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton"></div>').join('');
-  load(true);
-  if (!SNAPSHOT) setInterval(load, 5 * 60 * 1000); // pick up new scrapes without reload
+  load();
+  if (!SNAPSHOT && !LOCKED) setInterval(load, 5 * 60 * 1000); // pick up new scrapes without reload
 })();

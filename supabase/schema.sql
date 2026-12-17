@@ -73,3 +73,16 @@ language sql security definer set search_path = public, auth as $$
   select count(*)::int from d;
 $$;
 revoke all on function public.cleanup_inactive() from public, anon, authenticated;
+
+-- Annonsflödet: bara inloggade får läsa (sajten är låst för utloggade). Skrapan skriver med service role.
+create table if not exists public.feed (
+  id          int primary key,
+  data        jsonb not null,
+  updated_at  timestamptz not null default now()
+);
+alter table public.feed enable row level security;
+drop policy if exists "inloggade läser annonser" on public.feed;
+create policy "inloggade läser annonser" on public.feed for select to authenticated using (true);
+revoke all on public.feed from anon;
+grant select on public.feed to authenticated;
+grant select, insert, update, delete on public.saved_searches to authenticated;

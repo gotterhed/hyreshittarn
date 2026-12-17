@@ -214,3 +214,7 @@ input[type=range] { width: 100%; accent-color: var(--pink); }
 .alt { margin: 14px 0 0 !important; font-size: 14px; }
 .primary.danger { background: #d93025; }
 .dlg input[type=password] { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 16px; outline: 0; }
+
+/* Låst läge: annonserna visas bara för inloggade */
+body.locked .dlg-x { display: none; }
+body.locked .layout, body.locked .toolbar, body.locked .hero { filter: blur(5px); pointer-events: none; user-select: none; }

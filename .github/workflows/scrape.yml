@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -32,19 +32,53 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Hämta förra körningens data från data-grenen
+      # Cachen (geokodning, detaljsidor) ligger i Actions-cachen, som inte är publik.
+      - uses: actions/cache@v4
+        with:
+          path: scraper/cache
+          key: scraper-cache-${{ github.run_id }}
+          restore-keys: scraper-cache-
+
+      # Förra körningens annonser hämtas från Supabase (behövs för "först sedd" och om en källa felar).
+      - name: Hämta förra körningens annonser
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://pspodizkefqrdodzqghp.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          if git fetch --depth 1 origin data 2>/dev/null; then
-            mkdir -p site/data scraper/cache
-            git show origin/data:listings.json > site/data/listings.json || true
-            git show origin/data:sources.json > site/data/sources.json || true
-            git show origin/data:cache/geo.json > scraper/cache/geo.json || true
-            git show origin/data:cache/details.json > scraper/cache/details.json || true
+          mkdir -p site/data
+          node -e '
+            const fs = require("fs");
+            (async () => {
+              const { SUPABASE_URL: u, SUPABASE_SERVICE_ROLE_KEY: k } = process.env;
+              const r = await fetch(u + "/rest/v1/feed?id=eq.1&select=data", { headers: { apikey: k, Authorization: "Bearer " + k } });
+              const rows = r.ok ? await r.json() : [];
+              if (!rows.length) return console.log("Ingen tidigare data i Supabase");
+              const { sources = [], ...listings } = rows[0].data;
+              fs.writeFileSync("site/data/listings.json", JSON.stringify(listings));
+              fs.writeFileSync("site/data/sources.json", JSON.stringify({ sources }));
+              console.log("Hämtade " + (listings.listings || []).length + " annonser");
+            })();'
+          # Engångsövergång: finns det inget i Supabase/cachen än, ta det från den gamla data-grenen.
+          if [ ! -f site/data/listings.json ] || [ ! -f scraper/cache/geo.json ]; then
+            if git fetch --depth 1 origin data 2>/dev/null; then
+              mkdir -p scraper/cache
+              [ -f site/data/listings.json ] || git show origin/data:listings.json > site/data/listings.json || true
+              [ -f site/data/sources.json ] || git show origin/data:sources.json > site/data/sources.json || true
+              [ -f scraper/cache/geo.json ] || git show origin/data:cache/geo.json > scraper/cache/geo.json || true
+              [ -f scraper/cache/details.json ] || git show origin/data:cache/details.json > scraper/cache/details.json || true
+            fi
           fi
 
       - name: Skrapa hyresvärdar
         working-directory: scraper
         run: node run.js
+
+      - name: Publicera annonserna i Supabase (bara för inloggade)
+        working-directory: scraper
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://pspodizkefqrdodzqghp.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node publish.js
 
       - name: Skicka bevakningsmejl
         continue-on-error: true
@@ -58,18 +92,9 @@ jobs:
           REPLY_TO: ${{ vars.REPLY_TO || 'kontakt@lagenhetsradarn.se' }}
         run: node notify.js
 
-      - name: Spara data i data-grenen
-        run: |
-          mkdir -p /tmp/out/cache
-          cp site/data/listings.json site/data/sources.json /tmp/out/
-          cp scraper/cache/*.json /tmp/out/cache/ 2>/dev/null || true
-          cd /tmp/out
-          git init -q -b data
-          git config user.name "lagenhetsradarn-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add -A
-          git commit -qm "Data $(date -u +%FT%TZ)"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+      # Annonserna ska inte ligga öppet på sajten: de läses från Supabase efter inloggning.
+      - name: Ta bort annonsfilerna från den publika sajten
+        run: rm -f site/data/listings.json site/data/sources.json site/data/new.json
 
       - name: Publika inställningar till sajten (config.js)
         env:

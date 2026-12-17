@@ -9,7 +9,7 @@ let last = 0;
 const { get: getCity } = require('../site/cities');
 
 // Nominatim allows ~1 lookup/second. With many new addresses (e.g. a new city) the rest wait for the next run.
-const MAX_LOOKUPS = +process.env.GEOCODE_MAX || 300;
+const MAX_LOOKUPS = +process.env.GEOCODE_MAX || 500;
 let lookups = 0;
 
 // Cache keys: Örebro keeps its old keys (plain address), other cities are prefixed with the city id.

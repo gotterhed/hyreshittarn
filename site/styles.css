@@ -248,3 +248,15 @@ body.locked .layout, body.locked .toolbar, body.locked .hero { filter: blur(5px)
   .pitch-cta { display: block; margin: 0 0 16px; padding: 14px; border-radius: 14px; text-align: center; font-weight: 700; color: var(--ink); background: var(--lime); text-decoration: none; }
   .landing-auth { padding: 24px; }
 }
+
+/* Smal mobil: gör plats för stadsväljaren i sidhuvudet */
+@media (max-width: 480px) {
+  .topbar { gap: 6px; padding: 10px 10px; }
+  .wordmark { font-size: 15px; }
+  .brand img { width: 30px; height: 30px; }
+  .city-pill { margin-left: auto; padding: 3px 0 3px 8px; }
+  .city-pill select { padding-right: 18px; background-position: right 5px center; }
+  .live { display: none; }
+  .account-btn { padding: 8px 10px; }
+}
+@media (max-width: 370px) { .wordmark { display: none; } }

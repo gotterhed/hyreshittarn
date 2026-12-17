@@ -1,7 +1,7 @@
 # Lägenhetsradarn 📡🏠
 
-Alla lediga hyresrätter i Örebro på ett ställe. Lägenhetsradarn läser av ÖBO och stadens privata
-hyresvärdar var 15:e minut och visar annonserna i en enkel, filtrerbar portal med direktlänkar
+Alla lediga hyresrätter i Örebro, Linköping, Göteborg, Jönköping, Västerås och Karlstad på ett ställe.
+Lägenhetsradarn läser av de kommunala bostadsbolagen och städernas privata hyresvärdar löpande och visar annonserna i en enkel, filtrerbar portal med direktlänkar
 till hyresvärdens egen intresseanmälan.
 
 ## Så funkar det
@@ -21,6 +21,16 @@ GitHub Actions (var 15:e min)
 Webbappen (`site/`) är ren HTML/CSS/JS utan byggsteg. Den laddar `data/listings.json` och filtrerar i webbläsaren.
 
 Inloggning och bevakningsmejl (Supabase + Resend) slås på enligt [SETUP.md](SETUP.md).
+
+## Städer
+
+Orterna definieras i `site/cities.js` (delas av sajten och skrapan). Varje källa i `sources.js` har `city`;
+`city: '*'` betyder att hyresvärden visar flera orter på samma sida och att varje annons placeras i den
+stad den nämner. Örebros stadsdelar kommer från ÖBO:s karta, övriga städers från OpenStreetMap.
+
+För att hitta en ny stads hyresvärdar: lägg startsidor i `scraper/discover/candidates.js` och skriv
+`discover` i `scraper/dev-test.txt` (eller `run <källid ...>` för att provköra källor). Workflowen
+"Testa källor" körs då på `claude/*`-grenar och skriver resultatet i loggen utan att publicera något.
 
 ## Lägga till en hyresvärd
 

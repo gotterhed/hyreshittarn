@@ -127,10 +127,8 @@ module.exports = [
   // Göteborg
   // Framtidenkoncernens bolag förmedlar via Boplats, men visar sina egna lediga lägenheter på sina Mina sidor (dem läser vi, inte Boplats).
   // =====================================================================================================
-  { city: 'goteborg', id: 'bostadsbolaget', name: 'Bostadsbolaget', site: 'https://www.bostadsbolaget.se', type: 'generic', url: 'https://minasidor.bostadsbolaget.se/sok-ledigt/lediga-lagenheter/' },
+  { city: 'goteborg', id: 'bostadsbolaget', name: 'Bostadsbolaget', site: 'https://www.bostadsbolaget.se', type: 'generic', url: 'https://minasidor.bostadsbolaget.se/sok-ledigt/ledigt-boplats/' },
   { city: 'goteborg', id: 'poseidon', name: 'Poseidon', site: 'https://poseidon.goteborg.se', type: 'generic', url: 'https://minasidor.poseidon.goteborg.se/sok-ledigt/lediga-lagenheter/' },
-  { city: 'goteborg', id: 'gardstensbostader', name: 'Gårdstensbostäder', site: 'https://gardstensbostader.se', type: 'generic', url: 'https://minasidor.gardstensbostader.se/sok-ledigt/lediga-lagenheter/' },
-  { city: 'goteborg', id: 'familjebostader-gbg', name: 'Familjebostäder i Göteborg', site: 'https://www.familjebostader.se', type: 'generic', url: 'https://minasidor.familjebostader.se/sok-ledigt/lediga-lagenheter/' },
   { city: 'goteborg', id: 'sgs', name: 'SGS Studentbostäder', site: 'https://www.sgs.se', type: 'momentum', url: 'https://minasidor.sgs.se/market/residential' },
   { city: 'goteborg', id: 'wallenstam', name: 'Wallenstam', site: 'https://www.wallenstam.se', type: 'generic', url: 'https://www.wallenstam.se/lediga-bostader/', scroll: true, loadMore: true },
   { city: 'goteborg', id: 'robertdicksons', name: 'Robert Dicksons Stiftelse', site: 'https://robertdicksons.se', type: 'generic', url: 'https://robertdicksons.se/ledigt/lagenhet', loadMore: true },

@@ -181,8 +181,12 @@
     setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 }); else map.setView(Cities.get(S.city).center, 12); }, 50);
   }
 
+  // Sources of the chosen city. Sources covering many towns (city '*') count only their homes in this city.
+  const citySources = () => SOURCES
+    .map(s => (s.city === '*' ? { ...s, count: (s.perCity || {})[S.city] || 0 } : s))
+    .filter(s => (s.city || 'orebro') === S.city || (s.city === '*' && s.count));
   function renderSources() {
-    const src = SOURCES.filter(s => (s.city || 'orebro') === S.city);
+    const src = citySources();
     $('#srcCount').textContent = src.length;
     $('#sources').innerHTML = src.slice().sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(s =>
       `<li><a href="${esc(s.site || s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> – ${s.ok ? `${s.count} st` : `<span class="err">kunde inte läsas senast</span>`}</li>`).join('');
@@ -194,7 +198,7 @@
       return;
     }
     const next = Math.max(0, 15 - Math.round((Date.now() - Date.parse(updatedAt)) / 6e4) % 15);
-    const src = SOURCES.filter(s => (s.city || 'orebro') === S.city);
+    const src = citySources();
     $('#liveText').textContent = `Uppdaterad ${ago(updatedAt)} · ${DATA.filter(inCity).length} bostäder från ${src.filter(s => s.ok && s.count).length || '–'} hyresvärdar`;
     $('#live').title = `Senast hämtat ${new Date(updatedAt).toLocaleString('sv-SE')}. Nästa hämtning om ca ${next} min.`;
   }

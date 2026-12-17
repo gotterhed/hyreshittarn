@@ -217,11 +217,11 @@ async function main() {
   for (const l of listings) {
     l.textDistrict = l.district;
     const g = await geocode(l.address);
-    if (!g) continue;
+    if (!g) { l.district = null; continue; }
     l.lat = g.lat; l.lon = g.lon;
     const area = areaFor(g.lat, g.lon);
     if (area) { l.district = area.name; l.zone = area.zone; continue; }
-    if (!l.district && g.suburb) l.district = g.suburb;
+    l.district = null; // only ÖBO:s stadsdelsnamn are used as districts
     if (l.zone === 'Övrigt' || !l.zone) {
       const d = g.suburb && findDistrict(g.suburb);
       l.zone = d ? d.zone : zoneFromPoint(g.lat, g.lon);

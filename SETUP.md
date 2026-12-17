@@ -1,5 +1,7 @@
 # Slå på inloggning och bevakningsmejl
 
+> **Låst sajt:** annonserna ligger i Supabase-tabellen `feed` (RLS: bara inloggade får läsa). Skrapan laddar upp med service role (`scraper/publish.js`). HTTPS är påtvingat i Settings → Pages.
+
 > **Status 2026-12-17: uppsatt.** Domän `lagenhetsradarn.se` (köpt hos Loopia, DNS hos Cloudflare gratis),
 > Supabase-projekt `pspodizkefqrdodzqghp` (Stockholm), Resend-domän i EU. GitHub: secrets `RESEND_API_KEY`,
 > `SUPABASE_SERVICE_ROLE_KEY`, variabel `SUPABASE_ANON_KEY`. Pages: källa GitHub Actions, egen domän.

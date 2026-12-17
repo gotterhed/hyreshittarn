@@ -1,6 +1,8 @@
 /* Shared filter logic: used by the web app and by the notifier (scraper/notify.js). */
 (function (root) {
   const DAY = 864e5;
+  const Cities = typeof module !== 'undefined' && module.exports ? require('./cities') : root.HHCities;
+  const CITY_NAMES = Object.fromEntries(((Cities && Cities.CITIES) || []).map(c => [c.id, c.name]));
   const roomKey = r => r == null ? null : (r >= 5 ? '5+' : String(Math.floor(r)));
   function moveDays(l, now) {
     if (!l.availableFrom || /omgående/i.test(l.availableFrom)) return 0;
@@ -8,7 +10,9 @@
     return isNaN(t) ? null : Math.max(0, (t - (now || Date.now())) / DAY);
   }
   // S: filter state. skip: one filter key to ignore (for facet counts).
+  // Saved searches from before multi-city have no city: they mean Örebro.
   function matches(l, S, skip) {
+    if ((l.city || 'orebro') !== (S.city || 'orebro')) return false;
     if (S.q) {
       const hay = `${l.address} ${l.district || ''} ${l.textDistrict || ''} ${l.zone} ${l.landlord} ${l.snippet || ''}`.toLowerCase();
       if (!S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w))) return false;
@@ -39,7 +43,8 @@
     if (S.sizeMin > 0) p.push(`minst ${S.sizeMin} m²`);
     if (S.q) p.push(`”${S.q}”`);
     if (S.landlords && S.landlords.length) p.push(S.landlords.length === 1 ? S.landlords[0] : `${S.landlords.length} hyresvärdar`);
-    return p.join(' · ') || 'Alla lediga bostäder i Örebro';
+    const cityName = (CITY_NAMES[S.city || 'orebro'] || 'Örebro');
+    return p.length ? `${cityName}: ${p.join(' · ')}` : `Alla lediga bostäder i ${cityName}`;
   }
   const api = { matches, describe, roomKey, moveDays };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

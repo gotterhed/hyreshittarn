@@ -28,8 +28,9 @@
   // ---------- views ----------
   const CONSENT_VERSION = '2026-12-17';
   const minPw = 10;
-  // Orter: Örebro först. Lägg till fler här när skrapan stödjer dem (soon: true visar dem som "kommer snart").
-  const CITIES = [{ id: 'orebro', name: 'Örebro' }, { id: 'fler', name: 'Fler orter', soon: true }];
+  // Orterna kommer från cities.js (samma lista som skrapan använder).
+  const CITIES = window.HHCities.CITIES;
+  const cityList = CITIES.map(c => c.name).slice(0, -1).join(', ') + ' och ' + CITIES[CITIES.length - 1].name;
   const PITCH = `
     <section class="pitch" tabindex="-1" autofocus>
       <span class="pitch-kicker">📡 Gratis bostadsbevakning</span>
@@ -43,7 +44,7 @@
         <li><b>👉 Direkt till intresseanmälan</b><span>Varje annons länkar rakt till hyresvärdens egen sida, där du anmäler intresse.</span></li>
       </ul>
       <a class="pitch-cta" href="#authForm" onclick="event.preventDefault();document.getElementById('authEmail').focus()">Kom igång gratis ↓</a>
-      <p class="pitch-city">📍 Just nu i <b>Örebro</b>. Fler orter är på väg, och du väljer din ort när du skapar konto.</p>
+      <p class="pitch-city">📍 Finns i <b>${cityList}</b>. Du väljer din stad när du skapar konto och kan byta när du vill.</p>
     </section>`;
 
   function showLogin(reason, mode = 'login') {
@@ -56,7 +57,7 @@
         <input type="password" id="authPw" required minlength="${signup ? minPw : 1}" placeholder="${signup ? `Lösenord (minst ${minPw} tecken)` : 'Lösenord'}" autocomplete="${signup ? 'new-password' : 'current-password'}" aria-label="Lösenord" style="margin-top:10px">
         ${signup ? `<label class="city-field">Din ort
           <select id="authCity" aria-label="Välj ort">
-            ${CITIES.map(c => `<option value="${c.id}"${c.id === 'orebro' ? ' selected' : ''}${c.soon ? ' disabled' : ''}>${c.name}${c.soon ? ' (kommer snart)' : ''}</option>`).join('')}
+            ${CITIES.map(c => `<option value="${c.id}"${c.id === HH.getCity() ? ' selected' : ''}>${c.name}</option>`).join('')}
           </select></label>` : ''}
         ${signup ? `<label class="consent"><input type="checkbox" id="authConsent" required>
           <span>Jag har läst <a href="integritet.html" target="_blank">integritetspolicyn</a> och godkänner att Lägenhetsradarn sparar min mejladress och mina bevakningar för att kunna skicka mejl om nya bostäder. Jag kan när som helst radera mitt konto.</span></label>` : ''}
@@ -198,7 +199,7 @@
 
   // ---------- lock: listings only for logged-in users ----------
   let locked = false, feedTimer = null;
-  const GATE = 'Lägenhetsradarn är gratis. Skapa ett konto eller logga in för att se alla lediga hyresrätter i Örebro och få mejl när nya dyker upp.';
+  const GATE = 'Lägenhetsradarn är gratis. Skapa ett konto eller logga in för att se alla lediga hyresrätter i din stad och få mejl när nya dyker upp.';
   function lock() {
     locked = true;
     document.body.classList.add('locked');
@@ -213,6 +214,7 @@
     document.body.classList.remove('locked');
     localStorage.setItem('hh:hasAccount', '1');
     if (wasLocked && dlg.open && $('#authForm')) dlg.close();
+    if (user && user.user_metadata && user.user_metadata.city) HH.setHomeCity(user.user_metadata.city);
     await loadFeed();
     clearInterval(feedTimer);
     feedTimer = setInterval(loadFeed, 5 * 60 * 1000);

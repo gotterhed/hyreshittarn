@@ -9,7 +9,13 @@
 //   follow       – CSS selector for links to sub pages (e.g. one page per property) that hold the cards
 //   clickText    – text of a button/link to click before extracting (tabs, "visa lediga")
 //   detail       – open each new listing's own page to fill in missing fields (cached between runs)
-//   multiCity    – landlord also has homes outside Örebro; keep only Örebro kommun
+//   multiCity    – landlord also has homes outside the city; keep only the city's kommun
+//   paginate     – visit every page of a numbered pager (1 2 3 … Nästa)
+//   loadMore     – click "Hämta fler"/"Visa fler" until all cards are shown (true or a regex for the button text)
+//   textMustMatch – keep only cards whose text matches this regex
+// city: which city the source belongs to (default 'orebro'). city '*' = the landlord lists homes in many towns on one
+//   page; each card is placed in the covered city it names (others dropped). skipCities: cities covered by another source.
+const enc = encodeURIComponent;
 module.exports = [
   // Kommunalt
   { id: 'obo', name: 'ÖrebroBostäder (ÖBO)', site: 'https://www.obo.se', type: 'momentum', url: 'https://minasidor.obo.se/market/residential' },
@@ -53,6 +59,83 @@ module.exports = [
   // Stora/nationella värdar
   { id: 'heimstaden', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: 'https://heimstaden.com/se/sok-lagenhet/?text=%C3%B6rebro&display_mode=picture', multiCity: true },
   { id: 'lundbergs', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter/orebro', multiCity: true, urlMustMatch: '/orebro/', scroll: true },
+
+  // =====================================================================================================
+  // Linköping
+  // =====================================================================================================
+  { city: 'linkoping', id: 'stangastaden', name: 'Stångåstaden', site: 'https://www.stangastaden.se', type: 'generic', url: 'https://www.stangastaden.se/sokledigt/ledigabostader/', paginate: true },
+  { city: 'linkoping', id: 'studentbostader-lkpg', name: 'Studentbostäder i Linköping', site: 'https://www.studentbostader.se', type: 'generic', url: 'https://www.studentbostader.se/soker-bostad/lediga-bostader/', paginate: true, listingType: 'student' },
+  { city: 'linkoping', id: 'lbb', name: 'LBB Fastighets AB', site: 'https://lbb-fastighet.se', type: 'generic', url: 'https://lbb-fastighet.se/sok-ledigt/' },
+  { city: 'linkoping', id: 'linghembostad', name: 'Linghem Bostad', site: 'https://linghembostad.se', type: 'generic', url: 'https://linghembostad.se/manstorps-angar/' },
+  { city: 'linkoping', id: 'refastigheter', name: 'RE Fastigheter', site: 'https://www.re-fastigheter.se', type: 'generic', url: 'https://www.re-fastigheter.se/sok-bostad/intresseanmalan-bostad' },
+  { city: 'linkoping', id: 'lindstrands', name: 'Lindstrands Bygg', site: 'https://lindstrandsbygg.se', type: 'generic', url: 'https://lindstrandsbygg.se/objekt/', linkPattern: 'ledig-lagenhet', detail: true },
+  { city: 'linkoping', id: 'heimstaden-lkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('linköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
+  // Jönköping
+  // =====================================================================================================
+  { city: 'jonkoping', id: 'vatterhem', name: 'Vätterhem', site: 'https://www.vatterhem.se', type: 'generic', url: 'https://www.vatterhem.se/lediga-objekt' },
+  { city: 'jonkoping', id: 'jnbostader', name: 'JN Bostäder', site: 'https://www.jn-bostader.se', type: 'generic', url: 'https://www.jn-bostader.se/hyresledigt/' },
+  { city: 'jonkoping', id: 'muro', name: 'Muro Fastigheter', site: 'https://muro.se', type: 'generic', url: 'https://muro.se/lediga-lagenheter/' },
+  { city: 'jonkoping', id: 'junehem', name: 'Junehem', site: 'https://www.junehem.se', type: 'generic', url: 'https://www.junehem.se/ledigt/lagenhet', loadMore: true },
+  { city: 'jonkoping', id: 'tosito', name: 'Tosito', site: 'https://tosito.se', type: 'generic', url: 'https://tosito.se/hyra-lagenhet-jonkoping/' },
+  { city: 'jonkoping', id: 'brandtornet', name: 'Brandtornet', site: 'https://brandtornet.se', type: 'generic', url: 'https://brandtornet.se/lediga-objekt/' },
+  { city: 'jonkoping', id: 'romans', name: 'Romans Fastigheter', site: 'https://romansfastigheter.se', type: 'generic', url: 'https://romansfastigheter.se/lagenheter/' },
+  { city: 'jonkoping', id: 'heimstaden-jkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('jönköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
+  // Västerås
+  // =====================================================================================================
+  { city: 'vasteras', id: 'mimer', name: 'Mimer', site: 'https://www.mimer.nu', type: 'generic', url: 'https://www.mimer.nu/sok-ledigt/lediga-lagenheter/', scroll: true, loadMore: true },
+  { city: 'vasteras', id: 'aroseken', name: 'Aroseken', site: 'https://www.aroseken.se', type: 'momentum', url: 'https://minasidor.aroseken.se/market/residential' },
+  { city: 'vasteras', id: 'heimstaden-vas', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('västerås')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
+  // Karlstad
+  // =====================================================================================================
+  { city: 'karlstad', id: 'kbab', name: 'Karlstads Bostads AB (KBAB)', site: 'https://kbab.se', type: 'momentum', url: 'https://minasidor.kbab.se/market/residential' },
+  { city: 'karlstad', id: 'heimstaden-ksd', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('karlstad')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
+  // Göteborg
+  // Framtidenkoncernens bolag hyr ut via Boplats (marknadsplats, används inte), men Bostadsbolaget visar sina egna lediga på Mina sidor.
+  // =====================================================================================================
+  { city: 'goteborg', id: 'bostadsbolaget', name: 'Bostadsbolaget', site: 'https://www.bostadsbolaget.se', type: 'generic', url: 'https://minasidor.bostadsbolaget.se/sok-ledigt/ledigt-boplats/', loadMore: true },
+  { city: 'goteborg', id: 'sgs', name: 'SGS Studentbostäder', site: 'https://www.sgs.se', type: 'momentum', url: 'https://minasidor.sgs.se/market/residential' },
+  { city: 'goteborg', id: 'wallenstam', name: 'Wallenstam', site: 'https://www.wallenstam.se', type: 'generic', url: 'https://www.wallenstam.se/lediga-bostader/', scroll: true, loadMore: true },
+  { city: 'goteborg', id: 'robertdicksons', name: 'Robert Dicksons Stiftelse', site: 'https://robertdicksons.se', type: 'generic', url: 'https://robertdicksons.se/ledigt/lagenhet', loadMore: true },
+  { city: 'goteborg', id: 'opfastigheter-gbg', name: 'OP Fastigheter', site: 'https://www.opfastigheter.se', type: 'generic', url: 'https://www.opfastigheter.se/bostader/', textMustMatch: 'göteborg|goteborg' },
+  { city: 'goteborg', id: 'derome', name: 'Derome Bostad', site: 'https://www.deromebostad.se', type: 'generic', url: 'https://www.deromebostad.se/sok-bostad/projekt/utslagsplatsen', multiCity: true },
+  { city: 'goteborg', id: 'byggvesta', name: 'ByggVesta', site: 'https://byggvesta.se', type: 'generic', url: 'https://marknad.byggvesta.se/pgSearchResult.aspx', multiCity: true },
+  { city: 'goteborg', id: 'heimstaden-gbg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('göteborg')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
+  // Hyresvärdar med flera orter på samma sida: varje annons placeras i den stad den nämner.
+  // =====================================================================================================
+  { city: '*', id: 'balder', name: 'Balder', site: 'https://www.balder.se', type: 'generic', url: 'https://www.balder.se/lediga-lagenheter', paginate: true },
+  { city: '*', id: 'victoriahem', name: 'Victoriahem', site: 'https://www.victoriahem.se', type: 'generic', url: 'https://www.victoriahem.se/sok-ledigt/ledigt-just-nu/?sType=1', paginate: true, loadMore: true },
+  { city: '*', id: 'willhem', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/', scroll: true, loadMore: true },
+  { city: '*', id: 'rikshem', name: 'Rikshem', site: 'https://www.rikshem.se', type: 'generic', url: 'https://minasidor.rikshem.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'riksbyggen', name: 'Riksbyggen', site: 'https://www.riksbyggen.se', type: 'generic', url: 'https://www.riksbyggen.se/bostad/?choice=rent', paginate: true },
+  { city: '*', id: 'kfastigheter', name: 'K-Fastigheter', site: 'https://www.k-fastigheter.se', type: 'generic', url: 'https://www.k-fastigheter.se/lediga-lagenheter/', scroll: true, loadMore: true },
+  { city: '*', id: 'bostadvasteras', name: 'Bostad Västerås', site: 'https://www.bostadvasteras.se', type: 'generic', url: 'https://minasidor.bostadvasteras.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'bostjarnan', name: 'Bostjärnan', site: 'https://www.bostjarnan.se', type: 'generic', url: 'https://minasidor.bostjarnan.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'cafastigheter', name: 'CA Fastigheter', site: 'https://cafastigheter.se', type: 'generic', url: 'https://minasidor.cafastigheter.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'nivika', name: 'Nivika', site: 'https://nivika.se', type: 'generic', url: 'https://minasidor.nivika.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'lffastighet', name: 'Länsförsäkringar Fastigheter', site: 'https://www.lffastighet.se', type: 'generic', url: 'https://www.lffastighet.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'kjellberg', name: 'Ivar Kjellberg Fastigheter', site: 'https://www.kjellberg.se', type: 'generic', url: 'https://bostad.kjellberg.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'hokerum', name: 'Hökerum Fastigheter', site: 'https://www.hokerumfastigheter.se', type: 'generic', url: 'https://www.hokerumfastigheter.se/hyr-lagenhet' },
+  { city: '*', id: 'bygginvest', name: 'Jönköpings Bygginvest', site: 'https://bygginvest.eu', type: 'generic', url: 'https://bostad.bygginvest.eu/', loadMore: true },
+  { city: '*', id: 'svenskahus', name: 'Svenska Hus', site: 'https://www.svenskahus.se', type: 'generic', url: 'https://www.svenskahus.se/bostader/lediga-bostader', scroll: true, loadMore: true },
+  { city: '*', id: 'lansa', name: 'Lansa Fastigheter', site: 'https://www.lansa.se', type: 'generic', url: 'https://www.lansa.se/lediga-lagenheter/', scroll: true, loadMore: true },
+  { city: '*', id: 'mannersons', name: 'Mannersons Fastigheter', site: 'https://mannersons.se', type: 'generic', url: 'https://mannersons.se/lediga-lagenheter/' },
+  { city: '*', id: 'ikano', name: 'Ikano Bostad', site: 'https://www.ikanobostad.se', type: 'generic', url: 'https://www.ikanobostad.se/hyra-bostad/', scroll: true, loadMore: true },
+  { city: '*', id: 'sbsstudent', name: 'SBS Studentbostäder', site: 'https://sbsstudent.se', type: 'generic', url: 'https://sbsstudent.se/lediga-bostader/', listingType: 'student', scroll: true, loadMore: true },
+  { city: '*', id: 'sbfbostad', name: 'Svenska Bostadsfonden', site: 'https://sbfbostad.se', type: 'generic', url: 'https://sbfbostad.se/lediga-lagenheter/', scroll: true },
+  { city: '*', id: 'k2a', name: 'K2A', site: 'https://k2a.se', type: 'generic', url: 'https://minasidor.k2a.se/ledigt/lagenhet', loadMore: true },
+  // Botrygg och Lundbergs har egna Örebrokällor ovan; här tas övriga städer.
+  { city: '*', id: 'botrygg-ovriga', name: 'Botrygg', site: 'https://www.botrygg.se', type: 'momentum', url: 'https://kundsidor.botrygg.se/market/residential', skipCities: ['orebro'] },
+  { city: '*', id: 'lundbergs-ovriga', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter', scroll: true, skipCities: ['orebro'] },
 
   // Marknadsplats som många värdar (Lansa, K2A, Stigsdotter m.fl.) annonserar på
   // HomeQ pausad 2026-12-17: deras användarvillkor förbjuder skrapning för söktjänster (katalogskydd).

@@ -39,6 +39,8 @@ const otherCache = {};
 function otherTown(text, cityId = 'orebro') {
   const city = getCity(cityId);
   const t = norm(text);
+  const ex = city.exclude.find(n => wordRe(n).test(t));
+  if (ex) return ex;
   if (city.towns.slice(0, 2).some(n => wordRe(n).test(t))) return null;
   const list = otherCache[city.id] || (otherCache[city.id] = [
     ...OTHER_TOWNS,
@@ -47,4 +49,16 @@ function otherTown(text, cityId = 'orebro') {
   return list.find(town => wordRe(town).test(t)) || null;
 }
 
-module.exports = { ZONES, DISTRICTS, findDistrict, otherTown };
+// For sources that cover many towns: which covered city does this card belong to? (null = none of ours)
+function detectCity(text, skip = []) {
+  const t = norm(text).replace(/[-_/]/g, ' ');
+  for (const c of CITIES) {
+    if (skip.includes(c.id)) continue;
+    if (!c.match.some(n => wordRe(n).test(t))) continue;
+    if (c.exclude.some(n => wordRe(n).test(t))) continue;
+    return c.id;
+  }
+  return null;
+}
+
+module.exports = { ZONES, DISTRICTS, findDistrict, otherTown, detectCity };

@@ -65,12 +65,13 @@ async function scrapeMomentum(page, src) {
     const type = /student/i.test(cat.text) ? 'student' : /senior/i.test(cat.text) ? 'senior' : /ungdom/i.test(cat.text) ? 'ungdom' : null;
     for (let p = 0; p < 20; p++) {
       const cards = await page.evaluate(o => [...document.querySelectorAll('mat-card')].map(c => {
+        // Bilden används bara för att läsa ut objektets id; själva bilden sparas inte.
         const img = c.querySelector('img');
         const src = img ? img.getAttribute('src') || '' : '';
         const id = (src.match(/objects\/([A-Za-z0-9]+)\//) || [])[1];
         const t = c.innerText.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
         const lines = t.split('\n');
-        return { title: lines[0], text: t, url: id ? `${location.origin}${location.pathname.replace(/\/$/, '')}/${id}` : null, img: id ? src : null, area: lines[1] };
+        return { title: lines[0], text: t, url: id ? `${location.origin}${location.pathname.replace(/\/$/, '')}/${id}` : null, area: lines[1] };
       }), origin);
       for (const c of cards) out.push({ card: c, extra: { sourceType: type, address: c.title } });
       const next = page.locator('button.mat-mdc-paginator-navigation-next, button.mat-paginator-navigation-next').first();
@@ -153,8 +154,7 @@ async function enrichDetail(ctx, item, cache) {
       cache[url] = await page.evaluate(() => {
         document.querySelectorAll('script,style,header,footer,nav,form').forEach(e => e.remove());
         const main = document.querySelector('main, article, .entry-content, #content') || document.body;
-        const img = document.querySelector('meta[property="og:image"]');
-        return { text: main.innerText.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').slice(0, 4000), img: img ? img.content : null, h1: (document.querySelector('h1') || {}).innerText || '' };
+        return { text: main.innerText.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').slice(0, 4000), h1: (document.querySelector('h1') || {}).innerText || '' };
       });
       cache[url].fetched = new Date().toISOString();
     } catch (e) {
@@ -163,7 +163,6 @@ async function enrichDetail(ctx, item, cache) {
   }
   const d = cache[url];
   item.extra.detailText = d.text;
-  if (!item.card.img && d.img) item.card.img = d.img;
   if (!item.card.title && d.h1) item.card.title = d.h1;
   const lm = (d.text || '').match(/(?:hyresvärd|fastighetsägare|annonsör|förvaltare)\s*:?\s*\n?\s*([^\n]{3,60})/i);
   if (lm) item.extra.landlord = lm[1].trim();
@@ -267,8 +266,11 @@ async function main() {
   // keep detail cache bounded to urls still listed
   const live = new Set(listings.map(l => l.url));
   for (const u of Object.keys(detailCache)) if (!live.has(u)) delete detailCache[u];
+  for (const d of Object.values(detailCache)) delete d.img;
   fs.writeFileSync(DETAIL_CACHE, JSON.stringify(detailCache));
   const mergedStatus = only.length ? [...prevSources.sources.filter(s => !only.includes(s.id)), ...status] : status;
+  // Inga bilder från hyresvärdarna sparas eller visas (även gamla poster rensas).
+  listings = listings.map(({ img, ...l }) => l);
   fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, city: 'Örebro', count: listings.length, listings }, null, 1));
   // New listings this run (for notify.js). Empty on the very first run so nobody gets flooded.
   const fresh = prev.listings.length ? listings.filter(l => l.firstSeen === now).map(l => l.id) : [];

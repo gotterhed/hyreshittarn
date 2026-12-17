@@ -1,4 +1,4 @@
-// Turns a raw card ({title, text, url, img}) into a structured listing.
+// Turns a raw card ({title, text, url}) into a structured listing.
 const { findDistrict, otherTown } = require('./areas');
 
 const WORDNUM = { ett: 1, en: 1, två: 2, tre: 3, fyra: 4, fem: 5, sex: 6 };
@@ -119,7 +119,6 @@ function parseCard(card, source, extra = {}) {
     availableFrom: parseDate(head) || parseDate(text),
     type: parseType(head, extra.sourceType || source.listingType),
     url: card.url || extra.pageUrl || source.url,
-    img: card.img && !/logo|placeholder|icon|\.svg/i.test(card.img) ? card.img : null,
     snippet: snippet(card.text),
   };
 }

@@ -1,6 +1,6 @@
 // Generic in-page listing extractor. Runs inside a rendered page (Playwright page.evaluate).
 // Finds repeated "listing cards" by looking for elements that mention rooms, size and rent,
-// and returns raw cards: [{title, text, url, img}]. Field parsing happens in Node (parse.js).
+// and returns raw cards: [{title, text, url}]. Field parsing happens in Node (parse.js).
 // eslint-disable-next-line no-unused-vars
 function extractCards(opts) {
   opts = opts || {};
@@ -55,18 +55,11 @@ function extractCards(opts) {
       .filter(a => !/^(mailto|tel|javascript):/i.test(a.getAttribute('href')) && a.getAttribute('href') !== '#');
     const pref = links.find(a => /intresse|läs mer|mer info|visa|detalj/i.test(a.innerText)) || links[0];
     const url = pref ? abs(pref.getAttribute('href')) : null;
-    const img = c.querySelector('img');
-    let imgSrc = img ? abs(img.getAttribute('src') || img.getAttribute('data-src') || img.getAttribute('data-lazy-src') || '') : null;
-    if (!imgSrc || imgSrc.startsWith('data:')) {
-      const bg = [c, ...c.querySelectorAll('*')].map(x => getComputedStyle(x).backgroundImage).find(b => b && b.startsWith('url('));
-      imgSrc = bg ? bg.slice(5, -2) : null;
-    }
     const h = c.querySelector('h1,h2,h3,h4,h5,[class*=title],[class*=head],[class*=address],[class*=adress],strong,b');
     return {
       title: (h ? h.innerText : '').trim().slice(0, 160),
       text: (c.innerText || '').replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 1200),
       url,
-      img: imgSrc,
     };
   });
 }

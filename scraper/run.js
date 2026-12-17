@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Hyreshittan scraper: visits every source, extracts listings, geocodes addresses and writes
+// Lägenhetsradarn scraper: visits every source, extracts listings, geocodes addresses and writes
 // site/data/listings.json (+ sources.json with per-source status).
 // Usage: node run.js [sourceId ...]
 const fs = require('fs');
@@ -179,7 +179,7 @@ async function main() {
   const detailCache = readJson(DETAIL_CACHE, {});
 
   const browser = await chromium.launch(process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {});
-  const ctx = await browser.newContext({ locale: 'sv-SE', userAgent: 'Mozilla/5.0 (compatible; Hyreshittan/1.0; +https://github.com) Chrome/131 Safari/537.36', viewport: { width: 1366, height: 900 } });
+  const ctx = await browser.newContext({ locale: 'sv-SE', userAgent: 'Mozilla/5.0 (compatible; Lagenhetsradarn/1.0; +https://lagenhetsradarn.se) Chrome/131 Safari/537.36', viewport: { width: 1366, height: 900 } });
   const status = [];
   let listings = [];
 

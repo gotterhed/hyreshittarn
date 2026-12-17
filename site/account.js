@@ -1,4 +1,4 @@
-/* Hyreshittan – inloggning (mejllänk) och bevakningar via Supabase.
+/* Lägenhetsradarn – inloggning (mejllänk) och bevakningar via Supabase.
    Aktiveras bara när config.js har supabaseUrl och supabaseAnonKey. */
 (() => {
   const cfg = window.HH_CONFIG || {};
@@ -38,7 +38,7 @@
         <input type="email" id="authEmail" required placeholder="din@mejl.se" autocomplete="email" aria-label="Mejladress">
         <input type="password" id="authPw" required minlength="${signup ? minPw : 1}" placeholder="${signup ? `Lösenord (minst ${minPw} tecken)` : 'Lösenord'}" autocomplete="${signup ? 'new-password' : 'current-password'}" aria-label="Lösenord" style="margin-top:10px">
         ${signup ? `<label class="consent"><input type="checkbox" id="authConsent" required>
-          <span>Jag har läst <a href="integritet.html" target="_blank">integritetspolicyn</a> och godkänner att Hyreshittan sparar min mejladress och mina bevakningar för att kunna skicka mejl om nya bostäder. Jag kan när som helst radera mitt konto.</span></label>` : ''}
+          <span>Jag har läst <a href="integritet.html" target="_blank">integritetspolicyn</a> och godkänner att Lägenhetsradarn sparar min mejladress och mina bevakningar för att kunna skicka mejl om nya bostäder. Jag kan när som helst radera mitt konto.</span></label>` : ''}
         <div class="form-err" id="authErr" hidden></div>
         <button class="primary" id="authBtn">${signup ? 'Skapa konto' : 'Logga in'}</button>
       </form>

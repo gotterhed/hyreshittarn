@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { matches, describe } = require('../site/filter.js');
 
-const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, MAIL_FROM, SITE_URL } = process.env;
+const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, MAIL_FROM, SITE_URL, REPLY_TO } = process.env;
 const DATA = path.join(__dirname, '..', 'site', 'data');
 const MAX_PER_MAIL = 12;
 
@@ -31,14 +31,14 @@ function mailHtml(search, hits) {
       <div style="font:14px Arial,sans-serif;color:#6d6880;margin-top:2px">${esc(l.landlord)}</div>
       <a href="${esc(l.url)}" style="display:inline-block;margin-top:8px;padding:9px 14px;border-radius:10px;background:#7b5cff;color:#fff;font:700 14px Arial,sans-serif;text-decoration:none">Gör intresseanmälan →</a>
     </td></tr>`).join('');
-  const more = hits.length > MAX_PER_MAIL ? `<p style="font:14px Arial,sans-serif">…och ${hits.length - MAX_PER_MAIL} till på <a href="${site}/">Hyreshittan</a>.</p>` : '';
+  const more = hits.length > MAX_PER_MAIL ? `<p style="font:14px Arial,sans-serif">…och ${hits.length - MAX_PER_MAIL} till på <a href="${site}/">Lägenhetsradarn</a>.</p>` : '';
   return `<!doctype html><html><body style="margin:0;background:#f7f4ef">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
   <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:18px;padding:24px">
-    <tr><td style="font:800 26px Arial,sans-serif;color:#1a1530">Hyres<span style="color:#ff3d7f">hittan</span> 🔔</td></tr>
+    <tr><td style="font:800 26px Arial,sans-serif;color:#1a1530">Lägenhets<span style="color:#ff3d7f">radarn</span> 📡</td></tr>
     <tr><td style="font:16px Arial,sans-serif;color:#1a1530;padding:10px 0 6px">${hits.length === 1 ? 'En ny bostad' : `${hits.length} nya bostäder`} matchar din bevakning <b>${esc(search.name)}</b>. Var snabb, många hyresvärdar tittar på de första anmälningarna!</td></tr>
     ${rows}
-    <tr><td>${more}<p style="font:12px Arial,sans-serif;color:#6d6880;margin-top:20px">Du får det här mejlet för att du bevakar ”${esc(describe(search.filters))}” på Hyreshittan.
+    <tr><td>${more}<p style="font:12px Arial,sans-serif;color:#6d6880;margin-top:20px">Du får det här mejlet för att du bevakar ”${esc(describe(search.filters))}” på Lägenhetsradarn.
     <a href="${site}/#avsluta-${search.unsub_token}" style="color:#6d6880">Avsluta bevakningen</a></p></td></tr>
   </table></td></tr></table></body></html>`;
 }
@@ -71,6 +71,7 @@ async function main() {
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: MAIL_FROM, to: [s.email], subject, html: mailHtml(s, hits),
+        ...(REPLY_TO ? { reply_to: REPLY_TO } : {}),
         headers: { 'List-Unsubscribe': `<${SITE_URL.replace(/\/$/, '')}/#avsluta-${s.unsub_token}>` },
       }),
     });

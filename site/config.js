@@ -4,5 +4,5 @@ window.HH_CONFIG = {
   supabaseAnonKey: '',  // fylls i automatiskt från GitHub-variabeln SUPABASE_ANON_KEY vid publicering
   // Visas i integritetspolicyn
   controller: '',                   // personuppgiftsansvarig (ditt namn eller företagsnamn)
-  contactEmail: '',                 // t.ex. kontakt@hyreshittan.se
+  contactEmail: '',                 // t.ex. kontakt@lagenhetsradarn.se
 };

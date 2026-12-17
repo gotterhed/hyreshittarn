@@ -1,4 +1,4 @@
-// Every landlord / portal that Hyreshittan reads.
+// Every landlord / portal that Lägenhetsradarn reads.
 // type:
 //   momentum   – Momentum "Mina sidor" market (Angular app, paginated mat-cards)
 //   realportal – Realportal "lediga objekt" pages

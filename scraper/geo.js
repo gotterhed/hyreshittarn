@@ -19,7 +19,7 @@ async function geocode(address) {
   last = Date.now();
   const q = new URLSearchParams({ q: `${address}, Örebro kommun, Sverige`, format: 'jsonv2', addressdetails: '1', limit: '1', countrycodes: 'se' });
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'Hyreshittan/1.0 (rental listings aggregator for Orebro)' } });
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'Lagenhetsradarn/1.0 (rental listings aggregator for Orebro)' } });
     if (!res.ok) return null; // don't cache transient errors
     const [hit] = await res.json();
     cache[k] = hit ? {
@@ -73,7 +73,7 @@ function parseKml(kml) {
 async function loadAreas() {
   if (AREAS) return AREAS;
   try {
-    const res = await fetch(OBO_KML, { headers: { 'User-Agent': 'Mozilla/5.0 Hyreshittan/1.0' } });
+    const res = await fetch(OBO_KML, { headers: { 'User-Agent': 'Mozilla/5.0 Lagenhetsradarn/1.0' } });
     if (!res.ok) throw new Error(res.status);
     AREAS = parseKml(await res.text());
     if (AREAS.length < 10) throw new Error('too few areas');

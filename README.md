@@ -1,6 +1,6 @@
-# Hyreshittan 🏠🔍
+# Lägenhetsradarn 📡🏠
 
-Alla lediga hyresrätter i Örebro på ett ställe. Hyreshittan läser av ÖBO och stadens privata
+Alla lediga hyresrätter i Örebro på ett ställe. Lägenhetsradarn läser av ÖBO och stadens privata
 hyresvärdar var 15:e minut och visar annonserna i en enkel, filtrerbar portal med direktlänkar
 till hyresvärdens egen intresseanmälan.
 

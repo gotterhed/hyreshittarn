@@ -1,4 +1,4 @@
-/* Hyreshittan – front end. Loads data/listings.json and filters it in the browser. */
+/* Lägenhetsradarn – front end. Loads data/listings.json and filters it in the browser. */
 (() => {
   const $ = s => document.querySelector(s);
   const ZONES = ['Norr', 'Väster', 'Centrum', 'Öster', 'Söder', 'Ytterområden', 'Övrigt'];

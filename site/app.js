@@ -64,7 +64,7 @@
   // ---------- filtering ----------
   function matches(l, skip) {
     if (S.q) {
-      const hay = `${l.address} ${l.district || ''} ${l.zone} ${l.landlord} ${l.snippet || ''}`.toLowerCase();
+      const hay = `${l.address} ${l.district || ''} ${l.textDistrict || ''} ${l.zone} ${l.landlord} ${l.snippet || ''}`.toLowerCase();
       if (!S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w))) return false;
     }
     if (skip !== 'types' && S.types.length && !S.types.includes(l.type)) return false;
@@ -101,9 +101,10 @@
     $('#types').innerHTML = TYPES.map(t => `<button class="chip ${S.types.includes(t) ? 'on' : ''}" data-k="types" data-v="${t}">${t}<span class="n">${tc[t] || 0}</span></button>`).join('');
     const zc = countBy(c('zones'), l => l.zone);
     $('#zones').innerHTML = ZONES.filter(z => z !== 'Övrigt' || zc[z] || S.zones.includes(z)).map(z => `<button class="zone ${S.zones.includes(z) ? 'on' : ''}" data-k="zones" data-v="${z}" data-z="${z}">${z === 'Ytterområden' ? 'Ytterområden' : z}<small>${zc[z] || 0} st</small></button>`).join('');
-    const dc = countBy(c('districts').filter(l => !S.zones.length || S.zones.includes(l.zone)), l => l.district);
-    const dl = Object.keys(countBy(DATA, l => l.district)).sort((a, b) => a.localeCompare(b, 'sv'));
-    $('#districts').innerHTML = dl.map(d => `<label><input type="checkbox" data-k="districts" data-v="${esc(d)}" ${S.districts.includes(d) ? 'checked' : ''}>${esc(d)}<span class="n">${dc[d] || 0}</span></label>`).join('') || '<small>Inga stadsdelar ännu</small>';
+    const dc = countBy(c('districts'), l => l.district);
+    const dl = Object.keys(countBy(DATA.filter(l => !S.zones.length || S.zones.includes(l.zone)), l => l.district))
+      .sort((a, b) => (dc[b] || 0) - (dc[a] || 0) || a.localeCompare(b, 'sv'));
+    $('#districts').innerHTML = dl.map(d => `<button class="chip ${S.districts.includes(d) ? 'on' : ''} ${dc[d] ? '' : 'zero'}" data-k="districts" data-v="${esc(d)}">${esc(d)}<span class="n">${dc[d] || 0}</span></button>`).join('') || '<small>Inga stadsdelar ännu</small>';
     $('#districtCount').textContent = S.districts.length ? `(${S.districts.length})` : '';
     const rc = countBy(c('rooms'), l => roomKey(l.rooms));
     $('#rooms').innerHTML = ROOMS.map(r => `<button class="chip ${S.rooms.includes(r) ? 'on' : ''}" data-k="rooms" data-v="${r}">${r}<span class="n">${rc[r] || 0}</span></button>`).join('');

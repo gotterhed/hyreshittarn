@@ -176,3 +176,7 @@ input[type=range] { width: 100%; accent-color: var(--pink); }
   .foot ul { columns: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.sub { margin: 14px 0 8px; font: 600 13px 'Inter'; color: var(--muted); }
+.districts .chip { padding: 5px 10px; font-size: 13px; }
+.districts .chip.zero { opacity: .45; }

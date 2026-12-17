@@ -33,11 +33,11 @@ async function geocode(address) {
   }
 }
 
-function zoneFromPoint(lat, lon) {
+function zoneFromPoint(lat, lon, noCentre) {
   const dy = (lat - CENTER.lat) * 111.2;
   const dx = (lon - CENTER.lon) * 111.2 * Math.cos(CENTER.lat * Math.PI / 180);
   const dist = Math.hypot(dx, dy);
-  if (dist < 1.1) return 'Centrum';
+  if (dist < 1.1 && !noCentre) return 'Centrum';
   if (dist > 7) return 'Ytterområden';
   const deg = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; // 0 = north
   if (deg >= 315 || deg < 45) return 'Norr';
@@ -52,3 +52,68 @@ function saveGeoCache() {
 }
 
 module.exports = { geocode, zoneFromPoint, saveGeoCache };
+
+
+// ---------- ÖBO:s stadsdelar (polygoner från ÖBO:s karta "Våra stadsdelar") ----------
+const OBO_KML = 'https://www.google.com/maps/d/kml?mid=17IYDubXgTYme6OqqXtMR-2Dp-mRzkwtA&forcekml=1';
+const AREAS_FILE = path.join(__dirname, 'cache', 'obo-areas.json');
+let AREAS = null;
+
+function parseKml(kml) {
+  const areas = [];
+  for (const pm of kml.split('<Placemark>').slice(1)) {
+    const name = (pm.match(/<name>\s*(?:<!\[CDATA\[)?([^<\]]+)/) || [])[1];
+    const polys = [...pm.matchAll(/<outerBoundaryIs>[\s\S]*?<coordinates>([\s\S]*?)<\/coordinates>/g)]
+      .map(m => m[1].trim().split(/\s+/).map(p => p.split(',').map(Number)).map(([lon, lat]) => [lat, lon]));
+    if (name && polys.length) areas.push({ name: name.trim(), polys });
+  }
+  return areas;
+}
+
+async function loadAreas() {
+  if (AREAS) return AREAS;
+  try {
+    const res = await fetch(OBO_KML, { headers: { 'User-Agent': 'Mozilla/5.0 Hyreshittan/1.0' } });
+    if (!res.ok) throw new Error(res.status);
+    AREAS = parseKml(await res.text());
+    if (AREAS.length < 10) throw new Error('too few areas');
+    fs.mkdirSync(path.dirname(AREAS_FILE), { recursive: true });
+    fs.writeFileSync(AREAS_FILE, JSON.stringify(AREAS));
+  } catch (e) {
+    try { AREAS = JSON.parse(fs.readFileSync(AREAS_FILE, 'utf8')); } catch { AREAS = []; }
+  }
+  // Väderstreck per stadsdel utifrån stadsdelens mittpunkt (Centrum = Centrum)
+  for (const a of AREAS) {
+    const pts = a.polys.flat();
+    a.lat = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+    a.lon = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    a.zone = a.name === 'Centrum' ? 'Centrum' : zoneFromPoint(a.lat, a.lon, true);
+  }
+  return AREAS;
+}
+
+function inPoly(lat, lon, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [yi, xi] = poly[i], [yj, xj] = poly[j];
+    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// Returns the ÖBO area containing the point, or the nearest one within 1.2 km.
+function areaFor(lat, lon) {
+  if (!AREAS || !AREAS.length) return null;
+  const hit = AREAS.find(a => a.polys.some(p => inPoly(lat, lon, p)));
+  if (hit) return hit;
+  let best = null, bd = 1.2;
+  for (const a of AREAS) for (const p of a.polys) for (const [y, x] of p) {
+    const d = Math.hypot((y - lat) * 111.2, (x - lon) * 111.2 * Math.cos(lat * Math.PI / 180));
+    if (d < bd) { bd = d; best = a; }
+  }
+  return best;
+}
+
+module.exports.loadAreas = loadAreas;
+module.exports.areaFor = areaFor;
+module.exports.parseKml = parseKml;

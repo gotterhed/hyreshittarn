@@ -4,10 +4,10 @@ const ZONES = ['Centrum', 'Norr', 'Söder', 'Väster', 'Öster', 'Ytterområden'
 
 const DISTRICTS = {
   Centrum: ['centrum', 'city', 'innerstaden', 'gamla stan', 'stortorget', 'järntorget', 'slottet', 'centralt'],
-  Norr: ['norr', 'centralt norr', 'vasastan', 'haga', 'nasta', 'lillån', 'hjärsta', 'mikael', 'längbro', 'mejeriet', 'norra bro', 'eklunda', 'kvarnfallet', 'hovsta', 'ånsta', 'rynninge', 'rynningeviken', 'norrby', 'markbacken', 'bettorp'],
-  Väster: ['väster', 'centralt väster', 'västhaga', 'vivalla', 'lundby', 'rosta', 'örnsro', 'eker', 'västra mark', 'baronbackarna', 'baronbacken', 'karlslund', 'kungsgärdet', 'västra nobelgatan', 'kristineberg', 'mosjö'],
+  Norr: ['norr', 'centralt norr', 'vasastan', 'haga', 'nasta', 'lillån', 'hjärsta', 'mikael', 'längbro', 'mejeriet', 'norra bro', 'eklunda', 'kvarnfallet', 'hovsta', 'ånsta', 'norrby'],
+  Väster: ['väster', 'oxhagen', 'halltorpsvägen', 'stjärnhusen', 'centralt väster', 'västhaga', 'vivalla', 'lundby', 'rosta', 'örnsro', 'eker', 'västra mark', 'baronbackarna', 'baronbacken', 'karlslund', 'kungsgärdet', 'västra nobelgatan', 'kristineberg', 'mosjö'],
   Söder: ['söder', 'södermalm', 'sörby', 'sörbyängen', 'adolfsberg', 'hagaby', 'brickebacken', 'brickeberg', 'ladugårdsängen', 'södra ladugårdsängen', 'gustavsvik', 'holmen', 'mosås', 'lillängen', 'mellringe', 'tybble', 'universitetet', 'varberga', 'nyhem', 'ekängen', 'tegelbruket', 'solhaga'],
-  Öster: ['öster', 'centralt öster', 'oxhagen', 'ormesta', 'norra ormesta', 'almby', 'ekeby-almby', 'kanalen', 'skebäck', 'tullhuset', 'rosendal', 'olaus petri', 'bettorp öster', 'kåvi', 'ladugårdsgärdet'],
+  Öster: ['öster', 'centralt öster', 'markbacken', 'rynninge', 'björkhaga', 'näsby', 'bettorp', 'ormesta', 'norra ormesta', 'almby', 'ekeby-almby', 'kanalen', 'skebäck', 'tullhuset', 'rosendal', 'olaus petri', 'bettorp öster', 'kåvi', 'ladugårdsgärdet'],
   Ytterområden: ['glanshammar', 'odensbacken', 'vintrosa', 'garphyttan', 'stora mellösa', 'ekeby', 'latorp', 'kilsmo', 'täby', 'lillkyrka', 'hampetorp', 'ölmstad', 'gräve'],
 };
 

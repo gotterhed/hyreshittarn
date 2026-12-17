@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const SOURCES = process.env.SOURCES_FILE ? require(path.resolve(process.env.SOURCES_FILE)) : require('./sources');
 const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./parse');
 const { findDistrict } = require('./areas');
-const { geocode, zoneFromPoint, saveGeoCache } = require('./geo');
+const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor } = require('./geo');
 
 const DATA_DIR = path.join(__dirname, '..', 'site', 'data');
 const OUT = path.join(DATA_DIR, 'listings.json');
@@ -212,16 +212,19 @@ async function main() {
   // Partial run: keep listings from sources not scraped this time.
   if (only.length) listings.push(...prev.listings.filter(l => !only.includes(l.source)));
 
-  // Geocode + zone
+  // Geocode, then name the district after ÖBO's stadsdelar (point-in-polygon) and derive the zone
+  await loadAreas();
   for (const l of listings) {
+    l.textDistrict = l.district;
     const g = await geocode(l.address);
-    if (g) {
-      l.lat = g.lat; l.lon = g.lon;
-      if (g.suburb && !l.district) l.district = g.suburb;
-      if (l.zone === 'Övrigt' || !l.zone) {
-        const d = g.suburb && findDistrict(g.suburb);
-        l.zone = d ? d.zone : zoneFromPoint(g.lat, g.lon);
-      }
+    if (!g) continue;
+    l.lat = g.lat; l.lon = g.lon;
+    const area = areaFor(g.lat, g.lon);
+    if (area) { l.district = area.name; l.zone = area.zone; continue; }
+    if (!l.district && g.suburb) l.district = g.suburb;
+    if (l.zone === 'Övrigt' || !l.zone) {
+      const d = g.suburb && findDistrict(g.suburb);
+      l.zone = d ? d.zone : zoneFromPoint(g.lat, g.lon);
     }
   }
   saveGeoCache();

@@ -1,0 +1,12 @@
+{
+  "name": "hyreshittan-scraper",
+  "private": true,
+  "description": "Hämtar lediga hyresrätter från Örebros hyresvärdar till Hyreshittan",
+  "scripts": {
+    "scrape": "node run.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

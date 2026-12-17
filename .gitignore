@@ -1,0 +1,4 @@
+node_modules/
+scraper/cache/
+site/data/
+.DS_Store

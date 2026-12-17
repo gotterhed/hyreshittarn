@@ -1,0 +1,279 @@
+/* Hyreshittan – front end. Loads data/listings.json and filters it in the browser. */
+(() => {
+  const $ = s => document.querySelector(s);
+  const ZONES = ['Norr', 'Väster', 'Centrum', 'Öster', 'Söder', 'Ytterområden', 'Övrigt'];
+  const TYPES = ['Lägenhet', 'Student', 'Senior', 'Ungdom'];
+  const ROOMS = ['1', '2', '3', '4', '5+'];
+  const MOVE = [{ v: 'now', t: 'Ledig nu' }, { v: '30', t: 'Inom 1 mån' }, { v: '90', t: 'Inom 3 mån' }];
+  const EMOJI = ['🏠', '🏡', '🏢', '🛋️', '🪴', '🔑', '🏘️'];
+  const GRADS = ['#ffe1d6,#ffc2d6', '#e3dcff,#c9f1ff', '#fff2b8,#ffd6c2', '#d9f7c6,#c9f1ff', '#ffd6ec,#e3dcff'];
+  const DAY = 864e5;
+
+  const FAV_KEY = 'hh:favs';
+  const SEEN_KEY = 'hh:lastVisit';
+  const STATE_KEY = 'hh:filters';
+  const favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]'));
+  const lastVisit = +localStorage.getItem(SEEN_KEY) || 0;
+
+  const defaults = () => ({ q: '', types: [], zones: [], districts: [], rooms: [], rentMax: 25000, sizeMin: 0, sizeMax: 150, move: '', landlords: [], onlyNew: false, onlyFav: false, sort: 'new' });
+  let S = Object.assign(defaults(), readHash() || JSON.parse(localStorage.getItem(STATE_KEY) || 'null') || {});
+  let DATA = [];
+  let SOURCES = [];
+  let view = 'grid';
+  let map, layer;
+
+  // ---------- helpers ----------
+  const fmt = n => n == null ? '–' : n.toLocaleString('sv-SE');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const roomKey = r => r == null ? null : (r >= 5 ? '5+' : String(Math.floor(r)));
+  const isNew = l => Date.now() - Date.parse(l.firstSeen) < DAY;
+  const hashStr = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) >>> 0;
+  function moveDays(l) {
+    if (!l.availableFrom || /omgående/i.test(l.availableFrom)) return 0;
+    const t = Date.parse(l.availableFrom);
+    return isNaN(t) ? null : Math.max(0, (t - Date.now()) / DAY);
+  }
+  function niceDate(d) {
+    if (!d) return null;
+    if (!/^\d{4}-/.test(d)) return d;
+    const t = new Date(d);
+    if (t - Date.now() < 0) return 'Omgående';
+    return t.toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: t.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+  }
+  function ago(iso) {
+    const m = Math.round((Date.now() - Date.parse(iso)) / 6e4);
+    if (m < 1) return 'nyss';
+    if (m < 60) return `${m} min sedan`;
+    const h = Math.round(m / 60);
+    return h < 24 ? `${h} h sedan` : `${Math.round(h / 24)} d sedan`;
+  }
+  function readHash() {
+    if (!location.hash.startsWith('#f=')) return null;
+    try { return JSON.parse(decodeURIComponent(location.hash.slice(3))); } catch { return null; }
+  }
+  function save() {
+    localStorage.setItem(STATE_KEY, JSON.stringify(S));
+    const diff = Object.fromEntries(Object.entries(S).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(defaults()[k])));
+    history.replaceState(null, '', Object.keys(diff).length ? '#f=' + encodeURIComponent(JSON.stringify(diff)) : location.pathname);
+  }
+  const toggle = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
+
+  // ---------- filtering ----------
+  function matches(l, skip) {
+    if (S.q) {
+      const hay = `${l.address} ${l.district || ''} ${l.zone} ${l.landlord} ${l.snippet || ''}`.toLowerCase();
+      if (!S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w))) return false;
+    }
+    if (skip !== 'types' && S.types.length && !S.types.includes(l.type)) return false;
+    if (skip !== 'zones' && S.zones.length && !S.zones.includes(l.zone)) return false;
+    if (skip !== 'districts' && S.districts.length && !S.districts.includes(l.district)) return false;
+    if (skip !== 'rooms' && S.rooms.length && !S.rooms.includes(roomKey(l.rooms))) return false;
+    if (S.rentMax < 25000 && l.rent != null && l.rent > S.rentMax) return false;
+    if (S.sizeMin > 0 && (l.size == null || l.size < S.sizeMin)) return false;
+    if (S.sizeMax < 150 && l.size != null && l.size > S.sizeMax) return false;
+    if (S.move) {
+      const d = moveDays(l);
+      if (d == null) return false;
+      if (S.move === 'now' ? d > 0 : d > +S.move) return false;
+    }
+    if (skip !== 'landlords' && S.landlords.length && !S.landlords.includes(l.landlord)) return false;
+    if (S.onlyNew && !isNew(l)) return false;
+    if (S.onlyFav && !favs.has(l.id)) return false;
+    return true;
+  }
+  const SORTS = {
+    new: (a, b) => b.firstSeen.localeCompare(a.firstSeen) || (a.rent ?? 1e9) - (b.rent ?? 1e9),
+    rentAsc: (a, b) => (a.rent ?? 1e9) - (b.rent ?? 1e9),
+    rentDesc: (a, b) => (b.rent ?? -1) - (a.rent ?? -1),
+    sizeDesc: (a, b) => (b.size ?? -1) - (a.size ?? -1),
+    date: (a, b) => (moveDays(a) ?? 1e9) - (moveDays(b) ?? 1e9),
+    sqm: (a, b) => ((a.rent && a.size) ? a.rent / a.size : 1e9) - ((b.rent && b.size) ? b.rent / b.size : 1e9),
+  };
+  const countBy = (list, f) => list.reduce((m, l) => { const k = f(l); if (k != null) m[k] = (m[k] || 0) + 1; return m; }, {});
+
+  // ---------- rendering ----------
+  function renderFilters() {
+    const c = skip => DATA.filter(l => matches(l, skip));
+    const tc = countBy(c('types'), l => l.type);
+    $('#types').innerHTML = TYPES.map(t => `<button class="chip ${S.types.includes(t) ? 'on' : ''}" data-k="types" data-v="${t}">${t}<span class="n">${tc[t] || 0}</span></button>`).join('');
+    const zc = countBy(c('zones'), l => l.zone);
+    $('#zones').innerHTML = ZONES.filter(z => z !== 'Övrigt' || zc[z] || S.zones.includes(z)).map(z => `<button class="zone ${S.zones.includes(z) ? 'on' : ''}" data-k="zones" data-v="${z}" data-z="${z}">${z === 'Ytterområden' ? 'Ytterområden' : z}<small>${zc[z] || 0} st</small></button>`).join('');
+    const dc = countBy(c('districts').filter(l => !S.zones.length || S.zones.includes(l.zone)), l => l.district);
+    const dl = Object.keys(countBy(DATA, l => l.district)).sort((a, b) => a.localeCompare(b, 'sv'));
+    $('#districts').innerHTML = dl.map(d => `<label><input type="checkbox" data-k="districts" data-v="${esc(d)}" ${S.districts.includes(d) ? 'checked' : ''}>${esc(d)}<span class="n">${dc[d] || 0}</span></label>`).join('') || '<small>Inga stadsdelar ännu</small>';
+    $('#districtCount').textContent = S.districts.length ? `(${S.districts.length})` : '';
+    const rc = countBy(c('rooms'), l => roomKey(l.rooms));
+    $('#rooms').innerHTML = ROOMS.map(r => `<button class="chip ${S.rooms.includes(r) ? 'on' : ''}" data-k="rooms" data-v="${r}">${r}<span class="n">${rc[r] || 0}</span></button>`).join('');
+    $('#moveIn').innerHTML = MOVE.map(m => `<button class="chip ${S.move === m.v ? 'on' : ''}" data-k="move" data-v="${m.v}">${m.t}</button>`).join('');
+    const lc = countBy(c('landlords'), l => l.landlord);
+    const ll = Object.keys(countBy(DATA, l => l.landlord)).sort((a, b) => (lc[b] || 0) - (lc[a] || 0) || a.localeCompare(b, 'sv'));
+    $('#landlords').innerHTML = ll.map(n => `<label><input type="checkbox" data-k="landlords" data-v="${esc(n)}" ${S.landlords.includes(n) ? 'checked' : ''}>${esc(n)}<span class="n">${lc[n] || 0}</span></label>`).join('');
+    $('#rent').value = S.rentMax;
+    $('#rentOut').textContent = S.rentMax >= 25000 ? 'Ingen gräns' : `${fmt(S.rentMax)} kr`;
+    $('#sizeMin').value = S.sizeMin; $('#sizeMax').value = S.sizeMax;
+    $('#sizeOut').textContent = `${S.sizeMin}–${S.sizeMax >= 150 ? '150+' : S.sizeMax} m²`;
+    $('#q').value = S.q; $('#sort').value = S.sort; $('#onlyNew').checked = S.onlyNew; $('#onlyFav').checked = S.onlyFav;
+  }
+
+  function placeholder(l) {
+    const h = hashStr(l.id || l.address);
+    const [a, b] = GRADS[h % GRADS.length].split(',');
+    return `<div class="ph" style="background:linear-gradient(135deg,${a},${b})"><span>${EMOJI[h % EMOJI.length]}</span></div>`;
+  }
+
+  function card(l, i) {
+    const badges = [];
+    if (isNew(l)) badges.push('<span class="badge new">✨ Ny</span>');
+    else if (lastVisit && Date.parse(l.firstSeen) > lastVisit) badges.push('<span class="badge new">Ny sedan sist</span>');
+    if (l.type !== 'Lägenhet') badges.push(`<span class="badge ${l.type.toLowerCase()}">${l.type}</span>`);
+    const facts = [l.rooms != null && `${String(l.rooms).replace('.', ',')} rum`, l.size != null && `${String(l.size).replace('.', ',')} m²`, niceDate(l.availableFrom) && `📅 ${niceDate(l.availableFrom)}`].filter(Boolean);
+    const where = [l.district, l.zone !== 'Övrigt' && l.district !== l.zone ? l.zone : null].filter(Boolean).join(' · ');
+    return `<a class="card" href="${esc(l.url)}" target="_blank" rel="noopener" style="animation-delay:${Math.min(i, 12) * 35}ms">
+      <div class="media">${l.img ? `<img src="${esc(l.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',innerHTML:'<span>🏠</span>'}))">` : placeholder(l)}
+        <div class="badges">${badges.join('')}</div>
+        <button class="fav ${favs.has(l.id) ? 'on' : ''}" data-fav="${l.id}" aria-label="Spara">${favs.has(l.id) ? '♥' : '♡'}</button>
+      </div>
+      <div class="body">
+        <div class="price">${l.rent ? `${fmt(l.rent)} <small>kr/mån</small>` : '<small>Hyra: se annonsen</small>'}</div>
+        <div class="addr">${esc(l.address)}</div>
+        ${where ? `<div class="where">📍 ${esc(where)}</div>` : ''}
+        <div class="facts">${facts.map(f => `<span class="fact">${esc(f)}</span>`).join('')}</div>
+        <div class="landlord"><span>${esc(l.landlord)}${l.via ? ` <small>via ${esc(l.via)}</small>` : ''}</span><span class="cta">Anmäl intresse ↗</span></div>
+      </div>
+    </a>`;
+  }
+
+  function renderActive() {
+    const items = [];
+    if (S.q) items.push(['q', null, `”${S.q}”`]);
+    for (const k of ['types', 'zones', 'districts', 'rooms', 'landlords']) for (const v of S[k]) items.push([k, v, k === 'rooms' ? `${v} rum` : v]);
+    if (S.rentMax < 25000) items.push(['rentMax', null, `Max ${fmt(S.rentMax)} kr`]);
+    if (S.sizeMin > 0 || S.sizeMax < 150) items.push(['size', null, `${S.sizeMin}–${S.sizeMax} m²`]);
+    if (S.move) items.push(['move', null, MOVE.find(m => m.v === S.move).t]);
+    $('#activeFilters').innerHTML = items.map(([k, v, t]) => `<button class="af" data-rm="${k}" data-v="${esc(v ?? '')}">${esc(t)} <b>✕</b></button>`).join('');
+  }
+
+  function render() {
+    const list = DATA.filter(l => matches(l)).sort(SORTS[S.sort] || SORTS.new);
+    $('#count').textContent = list.length;
+    $('#applyCount').textContent = list.length;
+    const nNew = list.filter(isNew).length;
+    $('#newCount').hidden = !nNew;
+    $('#newCount').textContent = `${nNew} nya senaste dygnet`;
+    $('#empty').hidden = list.length > 0;
+    renderFilters();
+    renderActive();
+    if (view === 'grid') $('#grid').innerHTML = list.map(card).join('');
+    else renderMap(list);
+    save();
+  }
+
+  function renderMap(list) {
+    if (!window.L) return setTimeout(() => renderMap(list), 300);
+    if (!map) {
+      map = L.map('map', { scrollWheelZoom: true }).setView([59.2741, 15.2066], 12);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' }).addTo(map);
+      layer = L.layerGroup().addTo(map);
+    }
+    layer.clearLayers();
+    const pts = [];
+    for (const l of list) {
+      if (l.lat == null) continue;
+      pts.push([l.lat, l.lon]);
+      const icon = L.divIcon({ className: '', html: `<div class="pin ${isNew(l) ? 'new' : ''}">${l.rent ? Math.round(l.rent / 100) / 10 + 'k' : '?'}</div>`, iconSize: null });
+      L.marker([l.lat, l.lon], { icon }).addTo(layer).bindPopup(`<b>${esc(l.address)}</b><br>${l.rooms ?? '?'} rum · ${l.size ?? '?'} m² · ${l.rent ? fmt(l.rent) + ' kr' : ''}<br>${esc(l.landlord)}<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Anmäl intresse ↗</a>`);
+    }
+    setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 }); }, 50);
+  }
+
+  function renderSources() {
+    $('#srcCount').textContent = SOURCES.length;
+    $('#sources').innerHTML = SOURCES.slice().sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(s =>
+      `<li><a href="${esc(s.site || s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> – ${s.ok ? `${s.count} st` : `<span class="err">kunde inte läsas senast</span>`}</li>`).join('');
+  }
+
+  function updateLive(updatedAt) {
+    const next = Math.max(0, 15 - Math.round((Date.now() - Date.parse(updatedAt)) / 6e4) % 15);
+    $('#liveText').textContent = `Uppdaterad ${ago(updatedAt)} · ${DATA.length} bostäder från ${SOURCES.filter(s => s.ok && s.count).length || '–'} hyresvärdar`;
+    $('#live').title = `Senast hämtat ${new Date(updatedAt).toLocaleString('sv-SE')}. Nästa hämtning om ca ${next} min.`;
+  }
+
+  // ---------- events ----------
+  document.addEventListener('click', e => {
+    const fav = e.target.closest('[data-fav]');
+    if (fav) {
+      e.preventDefault(); e.stopPropagation();
+      const id = fav.dataset.fav;
+      favs.has(id) ? favs.delete(id) : favs.add(id);
+      localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+      fav.classList.toggle('on'); fav.textContent = favs.has(id) ? '♥' : '♡';
+      if (S.onlyFav) render();
+      return;
+    }
+    const b = e.target.closest('button[data-k]');
+    if (b) {
+      const { k, v } = b.dataset;
+      S[k] = k === 'move' ? (S.move === v ? '' : v) : toggle(S[k], v);
+      if (k === 'zones') S.districts = [];
+      return render();
+    }
+    const rm = e.target.closest('[data-rm]');
+    if (rm) {
+      const k = rm.dataset.rm, v = rm.dataset.v;
+      if (k === 'q') S.q = '';
+      else if (k === 'rentMax') S.rentMax = 25000;
+      else if (k === 'size') { S.sizeMin = 0; S.sizeMax = 150; }
+      else if (k === 'move') S.move = '';
+      else S[k] = S[k].filter(x => x !== v);
+      return render();
+    }
+    const vb = e.target.closest('[data-view]');
+    if (vb) {
+      view = vb.dataset.view;
+      document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === vb));
+      $('#grid').hidden = view !== 'grid'; $('#map').hidden = view !== 'map';
+      return render();
+    }
+  });
+  document.addEventListener('change', e => {
+    const k = e.target.dataset.k;
+    if (k) { S[k] = toggle(S[k], e.target.dataset.v); render(); }
+  });
+  let qt;
+  $('#q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.trim(); render(); }, 150); });
+  $('#rent').addEventListener('input', e => { S.rentMax = +e.target.value; render(); });
+  $('#sizeMin').addEventListener('input', e => { S.sizeMin = Math.min(+e.target.value, S.sizeMax - 5); render(); });
+  $('#sizeMax').addEventListener('input', e => { S.sizeMax = Math.max(+e.target.value, S.sizeMin + 5); render(); });
+  $('#sort').addEventListener('change', e => { S.sort = e.target.value; render(); });
+  $('#onlyNew').addEventListener('change', e => { S.onlyNew = e.target.checked; render(); });
+  $('#onlyFav').addEventListener('change', e => { S.onlyFav = e.target.checked; render(); });
+  $('#reset').addEventListener('click', () => { S = defaults(); render(); });
+  const drawer = open => { $('#filters').classList.toggle('open', open); $('#scrim').hidden = !open; };
+  $('#openFilters').addEventListener('click', () => drawer(true));
+  $('#closeFilters').addEventListener('click', () => drawer(false));
+  $('#applyFilters').addEventListener('click', () => drawer(false));
+  $('#scrim').addEventListener('click', () => drawer(false));
+  window.addEventListener('scroll', () => $('#hero').classList.toggle('compact', scrollY > 80), { passive: true });
+
+  // ---------- data ----------
+  async function load(first) {
+    try {
+      const [d, s] = await Promise.all([
+        fetch('data/listings.json', { cache: 'no-cache' }).then(r => r.json()),
+        fetch('data/sources.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({ sources: [] })),
+      ]);
+      DATA = d.listings || [];
+      SOURCES = s.sources || [];
+      renderSources();
+      updateLive(d.updatedAt);
+      render();
+      if (first) setTimeout(() => localStorage.setItem(SEEN_KEY, Date.now()), 5000);
+    } catch (e) {
+      $('#liveText').textContent = 'Kunde inte hämta annonser just nu';
+      console.error(e);
+    }
+  }
+  $('#grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton"></div>').join('');
+  load(true);
+  setInterval(load, 5 * 60 * 1000); // pick up new scrapes without reload
+})();

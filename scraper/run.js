@@ -1,0 +1,260 @@
+#!/usr/bin/env node
+// Hyreshittan scraper: visits every source, extracts listings, geocodes addresses and writes
+// site/data/listings.json (+ sources.json with per-source status).
+// Usage: node run.js [sourceId ...]
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+const SOURCES = process.env.SOURCES_FILE ? require(path.resolve(process.env.SOURCES_FILE)) : require('./sources');
+const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./parse');
+const { findDistrict } = require('./areas');
+const { geocode, zoneFromPoint, saveGeoCache } = require('./geo');
+
+const DATA_DIR = path.join(__dirname, '..', 'site', 'data');
+const OUT = path.join(DATA_DIR, 'listings.json');
+const OUT_SOURCES = path.join(DATA_DIR, 'sources.json');
+const DETAIL_CACHE = path.join(__dirname, 'cache', 'details.json');
+const EXTRACT_SRC = fs.readFileSync(path.join(__dirname, 'extract.js'), 'utf8').replace(/if \(typeof module[\s\S]*$/, '');
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
+
+async function extract(page, opts = {}) {
+  return page.evaluate(([src, o]) => { eval(src); return extractCards(o); }, [EXTRACT_SRC, opts]); // eslint-disable-line no-eval
+}
+
+async function open(page, url) {
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  await dismissCookies(page);
+}
+
+async function dismissCookies(page) {
+  for (const label of ['Avvisa alla', 'Neka alla', 'Avvisa', 'Neka', 'Tillåt endast nödvändiga', 'Endast nödvändiga', 'Acceptera nödvändiga']) {
+    const b = page.getByRole('button', { name: label, exact: true }).first();
+    if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 2000 }).catch(() => {}); await sleep(300); return; }
+  }
+}
+
+async function autoScroll(page, rounds = 8) {
+  for (let i = 0; i < rounds; i++) {
+    const before = await page.evaluate(() => document.body.innerText.length);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await sleep(1200);
+    const after = await page.evaluate(() => document.body.innerText.length);
+    if (after === before) break;
+  }
+}
+
+// ---------- adapters ----------
+async function scrapeMomentum(page, src) {
+  await open(page, src.url);
+  await page.waitForSelector('mat-card, .no-results, app-market-object-list', { timeout: 20000 }).catch(() => {});
+  const origin = new URL(src.url).origin;
+  // Residential categories in the left menu (Bostad, Student, Senior, Ungdom, Poängfritt ...)
+  const cats = await page.evaluate(() => [...document.querySelectorAll('a[href*="/market/"]')]
+    .map(a => ({ href: a.href, text: a.innerText.trim().split('\n')[0] }))
+    .filter(c => /bostad|student|senior|ungdom|poängfri|snabb|lägenhet/i.test(c.text) && !/bil|park|förråd|garage|lokal|mc|renover/i.test(c.text)));
+  const urls = [{ href: src.url, text: 'Bostad' }, ...cats.filter(c => !c.href.startsWith(src.url))];
+  const seen = new Set();
+  const out = [];
+  for (const cat of urls) {
+    if (seen.has(cat.href)) continue; seen.add(cat.href);
+    if (cat.href !== src.url) await open(page, cat.href);
+    await page.waitForSelector('mat-card', { timeout: 12000 }).catch(() => {});
+    const type = /student/i.test(cat.text) ? 'student' : /senior/i.test(cat.text) ? 'senior' : /ungdom/i.test(cat.text) ? 'ungdom' : null;
+    for (let p = 0; p < 20; p++) {
+      const cards = await page.evaluate(o => [...document.querySelectorAll('mat-card')].map(c => {
+        const img = c.querySelector('img');
+        const src = img ? img.getAttribute('src') || '' : '';
+        const id = (src.match(/objects\/([A-Za-z0-9]+)\//) || [])[1];
+        const t = c.innerText.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+        const lines = t.split('\n');
+        return { title: lines[0], text: t, url: id ? `${location.origin}${location.pathname.replace(/\/$/, '')}/${id}` : null, img: id ? src : null, area: lines[1] };
+      }), origin);
+      for (const c of cards) out.push({ card: c, extra: { sourceType: type } });
+      const next = page.locator('button.mat-mdc-paginator-navigation-next, button.mat-paginator-navigation-next').first();
+      if (!(await next.isVisible().catch(() => false)) || (await next.isDisabled().catch(() => true))) break;
+      const first = cards[0] && cards[0].title;
+      await next.click();
+      await page.waitForFunction(f => { const c = document.querySelector('mat-card'); return c && !c.innerText.startsWith(f); }, first, { timeout: 10000 }).catch(() => {});
+    }
+  }
+  return out;
+}
+
+async function scrapeRealportal(page, src) {
+  await open(page, src.url);
+  const out = [];
+  const visited = new Set([src.url]);
+  const pages = await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="pageno="]')]
+    .filter(a => /^\d+$/.test(a.innerText.trim())).map(a => a.href))]);
+  const collect = async () => (await extract(page, { cardSelector: '.lediga-object' })).forEach(c => out.push({ card: c, extra: {} }));
+  await collect();
+  for (const u of pages.slice(0, 15)) {
+    if (visited.has(u)) continue; visited.add(u);
+    await open(page, u); await collect();
+  }
+  return out;
+}
+
+async function scrapeGeneric(page, src) {
+  await open(page, src.url);
+  if (src.clickText) {
+    await page.getByText(src.clickText, { exact: false }).first().click({ timeout: 5000 }).catch(() => {});
+    await sleep(2500);
+  }
+  if (src.scroll) await autoScroll(page);
+  const out = [];
+  if (src.follow) {
+    const subs = [...new Set(await page.$$eval(src.follow, as => as.map(a => a.href)))];
+    for (const u of subs.slice(0, 40)) {
+      await open(page, u);
+      const pageTitle = await page.evaluate(() => (document.querySelector('h1') || {}).innerText || '');
+      for (const c of await extract(page, {})) out.push({ card: c, extra: { pageTitle, pageUrl: u } });
+    }
+    return out;
+  }
+  const cards = await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern });
+  for (const c of cards) out.push({ card: c, extra: {} });
+  return out;
+}
+
+const ADAPTERS = { momentum: scrapeMomentum, realportal: scrapeRealportal, generic: scrapeGeneric };
+
+// ---------- detail pages ----------
+async function enrichDetail(ctx, item, cache) {
+  const url = item.card.url;
+  if (!url) return;
+  if (!cache[url]) {
+    const page = await ctx.newPage();
+    try {
+      await open(page, url);
+      cache[url] = await page.evaluate(() => {
+        document.querySelectorAll('script,style,header,footer,nav,form').forEach(e => e.remove());
+        const main = document.querySelector('main, article, .entry-content, #content') || document.body;
+        const img = document.querySelector('meta[property="og:image"]');
+        return { text: main.innerText.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').slice(0, 4000), img: img ? img.content : null, h1: (document.querySelector('h1') || {}).innerText || '' };
+      });
+      cache[url].fetched = new Date().toISOString();
+    } catch (e) {
+      cache[url] = { text: '', error: String(e.message || e).slice(0, 200) };
+    } finally { await page.close(); }
+  }
+  const d = cache[url];
+  item.extra.detailText = d.text;
+  if (!item.card.img && d.img) item.card.img = d.img;
+  if (!item.card.title && d.h1) item.card.title = d.h1;
+  const lm = (d.text || '').match(/(?:hyresvärd|fastighetsägare|annonsör|förvaltare)\s*:?\s*\n?\s*([^\n]{3,60})/i);
+  if (lm) item.extra.landlord = lm[1].trim();
+}
+
+// ---------- main ----------
+async function main() {
+  const only = process.argv.slice(2);
+  const sources = only.length ? SOURCES.filter(s => only.includes(s.id)) : SOURCES;
+  const prev = readJson(OUT, { listings: [] });
+  const prevById = new Map(prev.listings.map(l => [l.id, l]));
+  const prevSources = readJson(OUT_SOURCES, { sources: [] });
+  const detailCache = readJson(DETAIL_CACHE, {});
+
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {});
+  const ctx = await browser.newContext({ locale: 'sv-SE', userAgent: 'Mozilla/5.0 (compatible; Hyreshittan/1.0; +https://github.com) Chrome/131 Safari/537.36', viewport: { width: 1366, height: 900 } });
+  const status = [];
+  let listings = [];
+
+  for (const src of sources) {
+    const t0 = Date.now();
+    const page = await ctx.newPage();
+    let raw = [];
+    let error = null;
+    try {
+      raw = await ADAPTERS[src.type](page, src);
+      if (src.detail) for (const item of raw) await enrichDetail(ctx, item, detailCache);
+    } catch (e) {
+      error = String(e.message || e).split('\n')[0].slice(0, 300);
+    } finally { await page.close().catch(() => {}); }
+
+    const parsed = [];
+    for (const { card, extra } of raw) {
+      const l = parseCard(card, src, extra);
+      if (!l) continue;
+      if (src.marketplace) { l.via = src.name; l.landlord = extra.landlord || 'Privat/annan hyresvärd'; }
+      parsed.push(l);
+    }
+    status.push({ id: src.id, name: src.name, site: src.site, url: src.url, count: parsed.length, raw: raw.length, ok: !error, error, ms: Date.now() - t0, checkedAt: new Date().toISOString() });
+    console.log(`${error ? '✗' : '✓'} ${src.id.padEnd(18)} ${String(parsed.length).padStart(3)} listings (${raw.length} cards) ${error || ''}`);
+    listings.push(...parsed);
+  }
+  await browser.close();
+
+  // Partial run: keep listings from sources not scraped this time.
+  if (only.length) listings.push(...prev.listings.filter(l => !only.includes(l.source)));
+
+  // Geocode + zone
+  for (const l of listings) {
+    const g = await geocode(l.address);
+    if (g) {
+      l.lat = g.lat; l.lon = g.lon;
+      if (g.suburb && !l.district) l.district = g.suburb;
+      if (l.zone === 'Övrigt' || !l.zone) {
+        const d = g.suburb && findDistrict(g.suburb);
+        l.zone = d ? d.zone : zoneFromPoint(g.lat, g.lon);
+      }
+    }
+  }
+  saveGeoCache();
+
+  // Ids, dedupe (prefer the landlord's own site over marketplaces), first-seen tracking
+  const key = l => `${l.address.toLowerCase().replace(/[^a-z0-9åäö]/g, '')}|${l.rooms || ''}|${l.size ? Math.round(l.size) : ''}`;
+  const groups = new Map();
+  for (const l of listings) {
+    l.id = hash(`${l.source}|${l.url}|${key(l)}`);
+    if (!groups.has(key(l))) groups.set(key(l), []);
+    groups.get(key(l)).push(l);
+  }
+  const deduped = [];
+  for (const list of groups.values()) {
+    const own = list.filter(l => !l.via);
+    const market = list.filter(l => l.via);
+    const keep = own.length ? own : market.slice(0, 1);
+    const ids = new Set();
+    for (const l of keep) {
+      if (ids.has(l.id)) continue; ids.add(l.id);
+      if (own.length && market.length) l.alsoOn = market[0].via;
+      deduped.push(l);
+    }
+  }
+  const now = new Date().toISOString();
+  listings = deduped.map(l => ({ ...l, firstSeen: (prevById.get(l.id) || {}).firstSeen || now }));
+  listings.sort((a, b) => b.firstSeen.localeCompare(a.firstSeen) || (a.rent || 1e9) - (b.rent || 1e9));
+
+  // Don't wipe a source that failed this run: keep its previous listings
+  for (const s of status) {
+    if (!s.ok) {
+      const kept = prev.listings.filter(l => l.source === s.id);
+      listings.push(...kept);
+      s.count = kept.length; s.stale = true;
+    }
+  }
+
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(path.dirname(DETAIL_CACHE), { recursive: true });
+  // keep detail cache bounded to urls still listed
+  const live = new Set(listings.map(l => l.url));
+  for (const u of Object.keys(detailCache)) if (!live.has(u)) delete detailCache[u];
+  fs.writeFileSync(DETAIL_CACHE, JSON.stringify(detailCache));
+  const mergedStatus = only.length ? [...prevSources.sources.filter(s => !only.includes(s.id)), ...status] : status;
+  fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, city: 'Örebro', count: listings.length, listings }, null, 1));
+  fs.writeFileSync(OUT_SOURCES, JSON.stringify({ updatedAt: now, sources: mergedStatus }, null, 1));
+  console.log(`\n${listings.length} listings written to ${OUT}`);
+}
+
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+
+module.exports = { parseRooms, parseSize, parseRent, parseDate };
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

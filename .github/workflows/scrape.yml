@@ -1,0 +1,66 @@
+name: Hämta annonser och publicera
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # var 15:e minut (GitHub kan fördröja körningar några minuter)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scraper/package-lock.json
+
+      - name: Installera beroenden
+        working-directory: scraper
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Återställ cache (geokodning, detaljsidor)
+        uses: actions/cache@v4
+        with:
+          path: scraper/cache
+          key: scraper-cache-${{ github.run_id }}
+          restore-keys: scraper-cache-
+
+      - name: Hämta förra körningens data (för "ny"-märkning)
+        run: |
+          mkdir -p site/data
+          curl -fsSL "${{ steps.pages.outputs.base_url }}/data/listings.json" -o site/data/listings.json || echo '{"listings":[]}' > site/data/listings.json
+          curl -fsSL "${{ steps.pages.outputs.base_url }}/data/sources.json" -o site/data/sources.json || echo '{"sources":[]}' > site/data/sources.json
+
+      - name: Skrapa hyresvärdar
+        working-directory: scraper
+        run: node run.js
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

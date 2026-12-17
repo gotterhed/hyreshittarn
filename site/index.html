@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hyreshittan – alla lediga hyresrätter i Örebro på ett ställe</title>
+  <meta name="description" content="Hyreshittan samlar lediga lägenheter från ÖBO och Örebros privata hyresvärdar. Uppdateras var 15:e minut.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn only-mobile" id="openFilters" aria-label="Visa filter">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <a class="brand" href="./">
+      <img src="logo.svg" alt="" width="40" height="40">
+      <span class="wordmark">Hyres<span>hittan</span></span>
+    </a>
+    <div class="city-pill" title="Fler städer kommer">📍 Örebro</div>
+    <div class="live" id="live">
+      <span class="dot"></span>
+      <span id="liveText">Hämtar annonser…</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="filters" id="filters" aria-label="Filter">
+      <div class="filters-head only-mobile">
+        <strong>Filter</strong>
+        <button class="icon-btn" id="closeFilters" aria-label="Stäng">✕</button>
+      </div>
+
+      <label class="search">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" fill="none"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Gata, område eller hyresvärd" autocomplete="off">
+      </label>
+
+      <section class="group">
+        <h3>Typ av bostad</h3>
+        <div class="chips" id="types"></div>
+      </section>
+
+      <section class="group">
+        <h3>Område</h3>
+        <div class="zone-map" id="zones"></div>
+        <details class="districts">
+          <summary>Välj stadsdelar <span id="districtCount"></span></summary>
+          <div class="checklist" id="districts"></div>
+        </details>
+      </section>
+
+      <section class="group">
+        <h3>Antal rum</h3>
+        <div class="chips rooms" id="rooms"></div>
+      </section>
+
+      <section class="group">
+        <h3>Maxhyra <output id="rentOut"></output></h3>
+        <input type="range" id="rent" min="3000" max="25000" step="250">
+      </section>
+
+      <section class="group">
+        <h3>Storlek <output id="sizeOut"></output></h3>
+        <div class="dual">
+          <input type="range" id="sizeMin" min="0" max="150" step="5">
+          <input type="range" id="sizeMax" min="0" max="150" step="5">
+        </div>
+      </section>
+
+      <section class="group">
+        <h3>Inflytt</h3>
+        <div class="chips" id="moveIn"></div>
+      </section>
+
+      <section class="group">
+        <h3>Hyresvärdar</h3>
+        <div class="checklist" id="landlords"></div>
+      </section>
+
+      <button class="reset" id="reset">Rensa alla filter</button>
+      <button class="apply only-mobile" id="applyFilters">Visa <span id="applyCount">0</span> bostäder</button>
+    </aside>
+
+    <main class="results">
+      <div class="hero" id="hero">
+        <h1>Hitta ditt nästa hem <em>innan</em> alla andra.</h1>
+        <p>Vi läser av ÖBO och Örebros privata hyresvärdar var 15:e minut och samlar allt här. Klicka på en bostad för att göra intresseanmälan direkt hos hyresvärden.</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="count"><strong id="count">0</strong> lediga bostäder <span id="newCount" class="new-pill" hidden></span></div>
+        <div class="tools">
+          <label class="toggle"><input type="checkbox" id="onlyNew"> Bara nya (24 h)</label>
+          <label class="toggle"><input type="checkbox" id="onlyFav"> ♥ Sparade</label>
+          <select id="sort" aria-label="Sortera">
+            <option value="new">Nyast först</option>
+            <option value="rentAsc">Lägst hyra</option>
+            <option value="rentDesc">Högst hyra</option>
+            <option value="sizeDesc">Störst</option>
+            <option value="date">Tidigast inflytt</option>
+            <option value="sqm">Lägst hyra/m²</option>
+          </select>
+          <div class="seg" role="tablist">
+            <button data-view="grid" class="on" aria-label="Lista">▦</button>
+            <button data-view="map" aria-label="Karta">🗺</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="active-filters" id="activeFilters"></div>
+      <div class="grid" id="grid"></div>
+      <div class="map" id="map" hidden></div>
+      <div class="empty" id="empty" hidden>
+        <div class="empty-art">🏚️</div>
+        <h2>Inga bostäder matchar just nu</h2>
+        <p>Testa att höja maxhyran eller välja fler områden. Nya annonser dyker upp hela tiden.</p>
+      </div>
+
+      <footer class="foot">
+        <p>Hyreshittan hämtar annonser automatiskt från hyresvärdarnas egna webbplatser. Kontrollera alltid uppgifterna hos hyresvärden innan du anmäler intresse.</p>
+        <details>
+          <summary>Källor som bevakas (<span id="srcCount">0</span>)</summary>
+          <ul id="sources"></ul>
+        </details>
+      </footer>
+    </main>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

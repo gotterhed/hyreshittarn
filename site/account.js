@@ -34,9 +34,9 @@
     <section class="pitch" tabindex="-1" autofocus>
       <span class="pitch-kicker">📡 Gratis bostadsbevakning</span>
       <h1>Alla lediga hyresrätter. <em>En radar.</em></h1>
-      <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar ÖBO och stadens privata hyresvärdar åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
+      <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar 30+ hyresvärdar åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
       <ul class="pitch-list">
-        <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>ÖBO och 30+ privata hyresvärdar i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>
+        <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>30+ hyresvärdar i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>
         <li><b>⚡ Uppdateras var 15:e minut</b><span>Radarn sveper hela dygnet, så du ser nya lägenheter innan de hunnit få hundratals anmälningar.</span></li>
         <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig så fort en ny lägenhet matchar.</span></li>
         <li><b>🗺️ Filter och karta</b><span>Sök på stadsdel, gata eller hyresvärd och se allt på kartan.</span></li>

@@ -52,8 +52,8 @@ module.exports = [
 
   // Stora/nationella värdar
   { id: 'heimstaden', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: 'https://heimstaden.com/se/sok-lagenhet/?text=%C3%B6rebro&display_mode=picture', multiCity: true },
-  { id: 'lundbergs', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter/', multiCity: true },
+  { id: 'lundbergs', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter/', multiCity: true, urlMustMatch: '/orebro/' },
 
   // Marknadsplats som många värdar (Lansa, K2A, Stigsdotter m.fl.) annonserar på
-  { id: 'homeq', name: 'HomeQ', site: 'https://www.homeq.se', type: 'generic', url: 'https://www.homeq.se/search?selectedShapes=municipality.1880', detail: true, marketplace: true, scroll: true },
+  { id: 'homeq', name: 'HomeQ', site: 'https://www.homeq.se', type: 'generic', url: 'https://www.homeq.se/search?selectedShapes=municipality.1880', marketplace: true, nextButton: 'button:has-text("arrow_forward_ios")' },
 ];

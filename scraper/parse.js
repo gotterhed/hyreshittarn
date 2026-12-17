@@ -59,7 +59,10 @@ function parseDate(t) {
 
 const STREET = /([A-ZÅÄÖ][a-zåäöéü]+(?:[ -][A-Za-zÅÄÖåäöéü]+){0,3}\.?\s+\d{1,3}(?:\s?[A-Za-z](?![a-zåäö]))?(?:\s?-\s?\d{1,3})?)/;
 
+const fixCaps = s => (s && s === s.toUpperCase() && /[A-ZÅÄÖ]{3}/.test(s)) ? s.toLowerCase().replace(/(^|[\s-])([a-zåäö])/g, (m, a, b) => a + b.toUpperCase()) : s;
+
 function parseAddress(title, text) {
+  title = fixCaps(title); text = (text || '').split('\n').map(fixCaps).join('\n');
   const m0 = text.match(/adress\s*:\s*([^\n]+)/i);
   if (m0) return clean(m0[1]);
   for (const cand of [title, ...text.split('\n')]) {
@@ -96,7 +99,8 @@ function parseCard(card, source, extra = {}) {
   const rent = parseRent(head) ?? parseRent(text);
   if (rooms == null && size == null) return null; // not a dwelling card
 
-  const address = parseAddress(card.title, card.text) || parseAddress(extra.pageTitle || '', '') || extra.pageTitle || null;
+  const hint = extra.address && STREET.test(fixCaps(extra.address)) ? clean(fixCaps(extra.address)) : null;
+  const address = hint || parseAddress(card.title, card.text) || parseAddress(extra.pageTitle || '', '') || extra.pageTitle || null;
   if (!address) return null;
 
   const town = otherTown(head + '\n' + (extra.pageTitle || ''));

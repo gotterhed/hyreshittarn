@@ -72,7 +72,7 @@ async function scrapeMomentum(page, src) {
         const lines = t.split('\n');
         return { title: lines[0], text: t, url: id ? `${location.origin}${location.pathname.replace(/\/$/, '')}/${id}` : null, img: id ? src : null, area: lines[1] };
       }), origin);
-      for (const c of cards) out.push({ card: c, extra: { sourceType: type } });
+      for (const c of cards) out.push({ card: c, extra: { sourceType: type, address: c.title } });
       const next = page.locator('button.mat-mdc-paginator-navigation-next, button.mat-paginator-navigation-next').first();
       if (!(await next.isVisible().catch(() => false)) || (await next.isDisabled().catch(() => true))) break;
       const first = cards[0] && cards[0].title;
@@ -89,7 +89,10 @@ async function scrapeRealportal(page, src) {
   const visited = new Set([src.url]);
   const pages = await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="pageno="]')]
     .filter(a => /^\d+$/.test(a.innerText.trim())).map(a => a.href))]);
-  const collect = async () => (await extract(page, { cardSelector: '.lediga-object' })).forEach(c => out.push({ card: c, extra: {} }));
+  const collect = async () => (await extract(page, { cardSelector: '.lediga-object' })).forEach(c => {
+    if (c.url) c.url = c.url.replace(/&(pageno|sort)=[^&]*/g, '');
+    if (!out.some(o => o.card.url === c.url && o.card.text === c.text)) out.push({ card: c, extra: {} });
+  });
   await collect();
   for (const u of pages.slice(0, 15)) {
     if (visited.has(u)) continue; visited.add(u);
@@ -115,8 +118,25 @@ async function scrapeGeneric(page, src) {
     }
     return out;
   }
-  const cards = await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern });
-  for (const c of cards) out.push({ card: c, extra: {} });
+  await autoScroll(page, src.scroll ? 8 : 2);
+  const seen = new Set();
+  for (let p = 0; p < (src.nextButton ? 12 : 1); p++) {
+    const cards = await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern });
+    let added = 0;
+    for (const c of cards) {
+      const k = (c.url || '') + '|' + c.text.slice(0, 80);
+      if (seen.has(k)) continue;
+      seen.add(k); added++;
+      out.push({ card: c, extra: {} });
+    }
+    if (!src.nextButton || !added) break;
+    const next = page.locator(src.nextButton).last();
+    if (!(await next.isVisible().catch(() => false)) || (await next.isDisabled().catch(() => false))) break;
+    await next.click({ timeout: 5000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+    await sleep(1500);
+  }
+  if (!out.length) out.debug = await page.evaluate(() => `${document.title} | ${document.body.innerText.length} chars | ${document.body.innerText.replace(/\s+/g, ' ').slice(0, 160)}`);
   return out;
 }
 
@@ -177,13 +197,14 @@ async function main() {
 
     const parsed = [];
     for (const { card, extra } of raw) {
+      if (src.urlMustMatch && !(new RegExp(src.urlMustMatch, 'i').test(card.url || ''))) continue;
       const l = parseCard(card, src, extra);
       if (!l) continue;
-      if (src.marketplace) { l.via = src.name; l.landlord = extra.landlord || 'Privat/annan hyresvärd'; }
+      if (src.marketplace) { l.via = src.name; l.landlord = 'Annan hyresvärd'; }
       parsed.push(l);
     }
-    status.push({ id: src.id, name: src.name, site: src.site, url: src.url, count: parsed.length, raw: raw.length, ok: !error, error, ms: Date.now() - t0, checkedAt: new Date().toISOString() });
-    console.log(`${error ? '✗' : '✓'} ${src.id.padEnd(18)} ${String(parsed.length).padStart(3)} listings (${raw.length} cards) ${error || ''}`);
+    status.push({ id: src.id, name: src.name, site: src.site, url: src.url, count: parsed.length, raw: raw.length, ok: !error, error, debug: raw.debug, ms: Date.now() - t0, checkedAt: new Date().toISOString() });
+    console.log(`${error ? '✗' : '✓'} ${src.id.padEnd(18)} ${String(parsed.length).padStart(3)} listings (${raw.length} cards) ${error || raw.debug || ''}`);
     listings.push(...parsed);
   }
   await browser.close();

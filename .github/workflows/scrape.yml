@@ -71,6 +71,8 @@ jobs:
 
       - name: Skrapa hyresvärdar
         working-directory: scraper
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
         run: node run.js
 
       - name: Publicera annonserna i Supabase (bara för inloggade)

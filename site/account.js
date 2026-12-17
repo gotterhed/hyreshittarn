@@ -252,6 +252,7 @@
   async function start() {
     await loadLib();
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, detectSessionInUrl: true } });
+    window.HH = window.HH || {}; window.HH.sb = sb; // används av usage.js (statistik) och adminlänken
 
     // Avsluta-länk från mejl: #avsluta-<token>
     const m = location.hash.match(/^#avsluta-([0-9a-f-]{36})$/i);

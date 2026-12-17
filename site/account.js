@@ -159,8 +159,17 @@
 
   function showWatches() {
     body.innerHTML = `
-      <h2>Mina bevakningar</h2>
-      <p>Inloggad som <b>${esc(user.email)}</b>. Du får mejl när nya bostäder matchar en aktiv bevakning.</p>
+      <h2>Mitt konto</h2>
+      <p>Inloggad som <b>${esc(user.email)}</b>.</p>
+      <div class="account-city">
+        <label class="city-field">Min stad
+          <select id="myCity" aria-label="Min stad">
+            ${CITIES.map(c => `<option value="${c.id}"${c.id === myCity() ? ' selected' : ''}>${c.name}</option>`).join('')}
+          </select></label>
+        <button class="primary" id="saveCity">Spara stad</button>
+      </div>
+      <h3 style="margin-top:22px">Mina bevakningar</h3>
+      <p>Du får mejl när nya bostäder matchar en aktiv bevakning.</p>
       <div id="watchList">${searches.length ? searches.map(w => `
         <div class="watch ${w.active ? '' : 'off'}">
           <div class="wtxt"><b>${esc(w.name)}</b><small>${HH.countMatches(w.filters)} lediga just nu · ${w.active ? 'mejl på' : 'pausad'}</small></div>
@@ -170,6 +179,20 @@
         </div>`).join('') : '<p>Inga bevakningar än. Ställ in filtren och tryck på ”🔔 Bevaka sökningen”.</p>'}</div>
       <p style="margin-top:18px"><button class="link-btn" id="logout">Logga ut</button> · <button class="link-btn" id="deleteAcc">Radera konto</button> · <a href="integritet.html" class="link-btn">Integritetspolicy</a></p>`;
     open();
+  }
+
+  const myCity = () => (user && user.user_metadata && user.user_metadata.city) || HH.getCity();
+  async function saveCity() {
+    const city = $('#myCity').value;
+    const btn = $('#saveCity');
+    btn.disabled = true;
+    const { data, error } = await sb.auth.updateUser({ data: { city } });
+    btn.disabled = false;
+    if (error) return toast('Kunde inte spara staden just nu. Försök igen.');
+    if (data && data.user) user = data.user;
+    HH.setCity(city);
+    toast(`Din stad är nu ${CITIES.find(c => c.id === city).name}`);
+    showWatches();
   }
 
   function showSave() {
@@ -230,7 +253,7 @@
       const { data } = await sb.from('saved_searches').select('*').order('created_at', { ascending: false });
       searches = data || [];
     }
-    $('#accountLabel').textContent = user ? `Mina bevakningar${searches.length ? ` (${searches.length})` : ''}` : 'Logga in';
+    $('#accountLabel').textContent = user ? 'Mitt konto' : 'Logga in';
   }
 
   // ---------- events ----------
@@ -241,6 +264,7 @@
     if (!t) return;
     if (t.id === 'logout') { dlg.close(); await sb.auth.signOut(); toast('Du är utloggad'); return; }
     if (t.id === 'deleteAcc') return showDelete();
+    if (t.id === 'saveCity') return saveCity();
     if (t.dataset.mode) return t.dataset.mode === 'reset' ? showReset() : showLogin(null, t.dataset.mode);
     const w = searches.find(x => x.id === (t.dataset.show || t.dataset.toggle || t.dataset.del));
     if (!w) return;

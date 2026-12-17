@@ -280,6 +280,8 @@
     // account.js: the user's home city from signup, used until the user picks another city here.
     setHomeCity: id => { if (!localStorage.getItem(CITY_KEY) && !readHash()) setCity(id, false); },
     getCity: () => S.city,
+    // "Mitt konto": the user picked a new home city.
+    setCity: id => { localStorage.setItem(CITY_KEY, id); setCity(id, true); },
     countMatches: f => DATA.filter(l => HHFilter.matches(l, f)).length,
   };
 

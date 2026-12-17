@@ -69,6 +69,8 @@ module.exports = [
   { city: 'linkoping', id: 'linghembostad', name: 'Linghem Bostad', site: 'https://linghembostad.se', type: 'generic', url: 'https://linghembostad.se/manstorps-angar/' },
   { city: 'linkoping', id: 'refastigheter', name: 'RE Fastigheter', site: 'https://www.re-fastigheter.se', type: 'generic', url: 'https://www.re-fastigheter.se/sok-bostad/intresseanmalan-bostad' },
   { city: 'linkoping', id: 'lindstrands', name: 'Lindstrands Bygg', site: 'https://lindstrandsbygg.se', type: 'generic', url: 'https://lindstrandsbygg.se/objekt/', linkPattern: 'ledig-lagenhet', detail: true },
+  { city: 'linkoping', id: 'pionero', name: 'Pionero Fastigheter', site: 'https://www.pionero.se', type: 'realportal', url: 'https://pionero.realportal.nu/common/portal.php?menuid=109&pageid=117' },
+  { city: 'linkoping', id: 'wagell', name: 'Wagell Förvaltning', site: 'https://wagellforvaltning.se', type: 'generic', url: 'https://wagellforvaltning.se/objektkategorier/bostader/', linkPattern: '/objekt/[a-z0-9-]+/?$', detail: true },
   { city: 'linkoping', id: 'fastgruppen', name: 'Fastgruppen', site: 'https://www.fastgruppen.se', type: 'generic', url: 'https://www.fastgruppen.se/', multiCity: true },
   { city: 'linkoping', id: 'willhem-lkpg', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/Linkoping/', multiCity: true, scroll: true, loadMore: true },
   { city: 'linkoping', id: 'heimstaden-lkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('linköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
@@ -105,6 +107,7 @@ module.exports = [
   // =====================================================================================================
   // Karlstad
   // =====================================================================================================
+  { city: 'karlstad', id: 'dorfab', name: 'Dorfab Invest', site: 'https://www.dorfab.se', type: 'generic', url: 'https://www.dorfab.se/ledigt.php' },
   { city: 'karlstad', id: 'kbab', name: 'Karlstads Bostads AB (KBAB)', site: 'https://kbab.se', type: 'momentum', url: 'https://minasidor.kbab.se/market/residential' },
   { city: 'karlstad', id: 'karlstadshus', name: 'Stiftelsen Karlstadshus', site: 'https://www.stiftelsen-karlstadshus.se', type: 'generic', url: 'https://www.stiftelsen-karlstadshus.se/ledigt/lagenhet', loadMore: true },
   { city: 'karlstad', id: 'campushills', name: 'Campus Hills', site: 'https://campushills.se', type: 'generic', url: 'https://campushills.se/lediga-lagenheter/' },
@@ -146,6 +149,8 @@ module.exports = [
   // =====================================================================================================
   // Hyresvärdar med flera orter på samma sida: varje annons placeras i den stad den nämner.
   // =====================================================================================================
+  { city: '*', id: 'linden', name: 'Linden Fastighets AB', site: 'https://linden-fastighetsab.se', type: 'momentum', url: 'https://minasidor.linden-fastighetsab.se/market/residential' },
+  { city: '*', id: 'enklahem', name: 'Enkla Hem', site: 'https://enklahem.se', type: 'generic', url: 'https://enklahem.se/lediga-bostader/' },
   { city: '*', id: 'balder', name: 'Balder', site: 'https://www.balder.se', type: 'generic', url: 'https://www.balder.se/lediga-lagenheter', paginate: true },
   { city: '*', id: 'victoriahem', name: 'Victoriahem', site: 'https://www.victoriahem.se', type: 'generic', url: 'https://www.victoriahem.se/sok-ledigt/ledigt-just-nu/?sType=1', loadMore: '^\\s*Visa fler\\s*$' },
   { city: '*', id: 'rikshem', name: 'Rikshem', site: 'https://www.rikshem.se', type: 'generic', url: 'https://minasidor.rikshem.se/ledigt/lagenhet', loadMore: true },

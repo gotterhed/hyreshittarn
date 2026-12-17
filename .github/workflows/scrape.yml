@@ -7,11 +7,6 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 concurrency:
   group: scrape
   cancel-in-progress: false
@@ -20,9 +15,8 @@ jobs:
   scrape:
     runs-on: ubuntu-latest
     timeout-minutes: 14
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -38,29 +32,47 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - id: pages
-        uses: actions/configure-pages@v5
-
-      - name: Återställ cache (geokodning, detaljsidor)
-        uses: actions/cache@v4
-        with:
-          path: scraper/cache
-          key: scraper-cache-${{ github.run_id }}
-          restore-keys: scraper-cache-
-
-      - name: Hämta förra körningens data (för "ny"-märkning)
+      - name: Hämta förra körningens data från data-grenen
         run: |
-          mkdir -p site/data
-          curl -fsSL "${{ steps.pages.outputs.base_url }}/data/listings.json" -o site/data/listings.json || echo '{"listings":[]}' > site/data/listings.json
-          curl -fsSL "${{ steps.pages.outputs.base_url }}/data/sources.json" -o site/data/sources.json || echo '{"sources":[]}' > site/data/sources.json
+          if git fetch --depth 1 origin data 2>/dev/null; then
+            mkdir -p site/data scraper/cache
+            git show origin/data:listings.json > site/data/listings.json || true
+            git show origin/data:sources.json > site/data/sources.json || true
+            git show origin/data:cache/geo.json > scraper/cache/geo.json || true
+            git show origin/data:cache/details.json > scraper/cache/details.json || true
+          fi
 
       - name: Skrapa hyresvärdar
         working-directory: scraper
         run: node run.js
 
+      - name: Spara data i data-grenen
+        run: |
+          mkdir -p /tmp/out/cache
+          cp site/data/listings.json site/data/sources.json /tmp/out/
+          cp scraper/cache/*.json /tmp/out/cache/ 2>/dev/null || true
+          cd /tmp/out
+          git init -q -b data
+          git config user.name "hyreshittan-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Data $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
+  deploy:
+    needs: scrape
+    runs-on: ubuntu-latest
+    continue-on-error: true   # kräver att GitHub Pages är påslaget (Settings → Pages → GitHub Actions)
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4

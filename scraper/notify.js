@@ -48,6 +48,8 @@ async function main() {
     console.log('Notiser är inte konfigurerade (saknar hemligheter) – hoppar över.');
     return;
   }
+  // Lagringstid enligt integritetspolicyn (24 mån utan inloggning)
+  await db('rpc/cleanup_inactive', { method: 'POST', body: '{}' }).catch(e => console.error('cleanup:', e.message));
   const { ids } = JSON.parse(fs.readFileSync(path.join(DATA, 'new.json'), 'utf8'));
   if (!ids.length) return console.log('Inga nya annonser – inga mejl.');
   const all = JSON.parse(fs.readFileSync(path.join(DATA, 'listings.json'), 'utf8')).listings;

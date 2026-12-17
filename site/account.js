@@ -19,30 +19,119 @@
   function loadLib() {
     return new Promise((res, rej) => {
       const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js';
+      s.src = 'vendor/supabase/supabase.js';
       s.onload = res; s.onerror = rej;
       document.head.appendChild(s);
     });
   }
 
   // ---------- views ----------
-  function showLogin(reason) {
+  const CONSENT_VERSION = '2026-12-17';
+  const minPw = 10;
+
+  function showLogin(reason, mode = 'login') {
+    const signup = mode === 'signup';
     body.innerHTML = `
-      <h2>Logga in</h2>
-      <p>${esc(reason || 'Spara dina sökningar och få mejl direkt när en ny bostad som matchar dyker upp.')} Du får en inloggningslänk till din mejl, inget lösenord behövs.</p>
-      <form id="loginForm">
-        <input type="email" id="loginEmail" required placeholder="din@mejl.se" autocomplete="email">
-        <button class="primary" id="loginSend">Skicka inloggningslänk</button>
-      </form>`;
+      <h2>${signup ? 'Skapa konto' : 'Logga in'}</h2>
+      <p>${esc(reason || 'Spara dina sökningar och få mejl direkt när en ny bostad som matchar dyker upp.')}</p>
+      <form id="authForm" novalidate>
+        <input type="email" id="authEmail" required placeholder="din@mejl.se" autocomplete="email" aria-label="Mejladress">
+        <input type="password" id="authPw" required minlength="${signup ? minPw : 1}" placeholder="${signup ? `Lösenord (minst ${minPw} tecken)` : 'Lösenord'}" autocomplete="${signup ? 'new-password' : 'current-password'}" aria-label="Lösenord" style="margin-top:10px">
+        ${signup ? `<label class="consent"><input type="checkbox" id="authConsent" required>
+          <span>Jag har läst <a href="integritet.html" target="_blank">integritetspolicyn</a> och godkänner att Hyreshittan sparar min mejladress och mina bevakningar för att kunna skicka mejl om nya bostäder. Jag kan när som helst radera mitt konto.</span></label>` : ''}
+        <div class="form-err" id="authErr" hidden></div>
+        <button class="primary" id="authBtn">${signup ? 'Skapa konto' : 'Logga in'}</button>
+      </form>
+      <p class="alt">${signup
+        ? 'Har du redan ett konto? <button class="link-btn" data-mode="login">Logga in</button>'
+        : 'Ny här? <button class="link-btn" data-mode="signup">Skapa konto</button> · <button class="link-btn" data-mode="reset">Glömt lösenordet?</button>'}</p>`;
     open();
-    $('#loginForm').addEventListener('submit', async e => {
+    const err = m => { const e = $('#authErr'); e.textContent = m; e.hidden = !m; };
+    $('#authForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const email = $('#loginEmail').value.trim();
-      $('#loginSend').disabled = true;
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-      if (error) { $('#loginSend').disabled = false; toast('Något gick fel: ' + error.message); return; }
-      body.innerHTML = `<h2>Kolla din mejl 📬</h2><p>Vi har skickat en inloggningslänk till <b>${esc(email)}</b>. Klicka på den så är du inloggad här.</p>`;
+      const email = $('#authEmail').value.trim();
+      const password = $('#authPw').value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Skriv en giltig mejladress.');
+      if (signup && password.length < minPw) return err(`Lösenordet måste vara minst ${minPw} tecken.`);
+      if (signup && !$('#authConsent').checked) return err('Du behöver godkänna hanteringen av personuppgifter för att skapa ett konto.');
+      err(''); $('#authBtn').disabled = true;
+      if (signup) {
+        const { data, error } = await sb.auth.signUp({ email, password, options: {
+          emailRedirectTo: location.origin + location.pathname,
+          data: { consent_version: CONSENT_VERSION, consent_at: new Date().toISOString() },
+        } });
+        $('#authBtn').disabled = false;
+        if (error) return err(svError(error));
+        if (data.session) { close(); return; }
+        body.innerHTML = `<h2>Bekräfta din mejl 📬</h2><p>Vi har skickat en bekräftelselänk till <b>${esc(email)}</b>. Klicka på den så är kontot klart och du loggas in.</p>`;
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        $('#authBtn').disabled = false;
+        if (error) return err(svError(error));
+        close();
+      }
     });
+  }
+
+  function showReset() {
+    body.innerHTML = `
+      <h2>Glömt lösenordet?</h2>
+      <p>Skriv din mejladress så skickar vi en länk där du väljer ett nytt lösenord.</p>
+      <form id="resetForm"><input type="email" id="resetEmail" required placeholder="din@mejl.se" autocomplete="email">
+      <button class="primary" id="resetBtn">Skicka länk</button></form>
+      <p class="alt"><button class="link-btn" data-mode="login">Tillbaka till inloggning</button></p>`;
+    open();
+    $('#resetForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('#resetBtn').disabled = true;
+      await sb.auth.resetPasswordForEmail($('#resetEmail').value.trim(), { redirectTo: location.origin + location.pathname });
+      body.innerHTML = '<h2>Kolla din mejl 📬</h2><p>Om det finns ett konto med den adressen har vi skickat en länk för att välja nytt lösenord.</p>';
+    });
+  }
+
+  function showNewPassword() {
+    body.innerHTML = `
+      <h2>Välj nytt lösenord</h2>
+      <form id="pwForm"><input type="password" id="newPw" required minlength="${minPw}" placeholder="Nytt lösenord (minst ${minPw} tecken)" autocomplete="new-password">
+      <div class="form-err" id="pwErr" hidden></div>
+      <button class="primary">Spara lösenord</button></form>`;
+    open();
+    $('#pwForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = $('#newPw').value;
+      const show = m => { $('#pwErr').textContent = m; $('#pwErr').hidden = false; };
+      if (pw.length < minPw) return show(`Minst ${minPw} tecken.`);
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if (error) return show(svError(error));
+      close(); toast('Lösenordet är bytt');
+    });
+  }
+
+  function showDelete() {
+    body.innerHTML = `
+      <h2>Radera konto</h2>
+      <p>Ditt konto, din mejladress och alla dina bevakningar raderas permanent. Det går inte att ångra.</p>
+      <button class="primary danger" id="delYes">Ja, radera mitt konto</button>
+      <p class="alt"><button class="link-btn" id="delNo">Avbryt</button></p>`;
+    open();
+    $('#delNo').addEventListener('click', showWatches);
+    $('#delYes').addEventListener('click', async () => {
+      $('#delYes').disabled = true;
+      const { error } = await sb.rpc('delete_my_account');
+      if (error) { $('#delYes').disabled = false; return toast('Kunde inte radera: ' + error.message); }
+      await sb.auth.signOut();
+      close(); toast('Ditt konto och alla uppgifter är raderade');
+    });
+  }
+
+  function svError(e) {
+    const m = e.message || '';
+    if (/invalid login/i.test(m)) return 'Fel mejladress eller lösenord.';
+    if (/email not confirmed/i.test(m)) return 'Du behöver först klicka på bekräftelselänken i mejlet vi skickade.';
+    if (/already registered|already exists/i.test(m)) return 'Det finns redan ett konto med den mejladressen. Logga in i stället.';
+    if (/weak|pwned|leaked/i.test(m)) return 'Lösenordet är för svagt eller har förekommit i dataläckor. Välj ett annat.';
+    if (/rate limit/i.test(m)) return 'För många försök. Vänta en stund och prova igen.';
+    return m;
   }
 
   function showWatches() {
@@ -56,7 +145,7 @@
           <button class="wbtn" data-toggle="${w.id}">${w.active ? 'Pausa' : 'Starta'}</button>
           <button class="wbtn" data-del="${w.id}" aria-label="Ta bort">🗑</button>
         </div>`).join('') : '<p>Inga bevakningar än. Ställ in filtren och tryck på ”🔔 Bevaka sökningen”.</p>'}</div>
-      <p style="margin-top:18px"><button class="link-btn" id="logout">Logga ut</button></p>`;
+      <p style="margin-top:18px"><button class="link-btn" id="logout">Logga ut</button> · <button class="link-btn" id="deleteAcc">Radera konto</button> · <a href="integritet.html" class="link-btn">Integritetspolicy</a></p>`;
     open();
   }
 
@@ -98,6 +187,8 @@
     const t = e.target.closest('button');
     if (!t) return;
     if (t.id === 'logout') { await sb.auth.signOut(); close(); toast('Du är utloggad'); return; }
+    if (t.id === 'deleteAcc') return showDelete();
+    if (t.dataset.mode) return t.dataset.mode === 'reset' ? showReset() : showLogin(null, t.dataset.mode);
     const w = searches.find(x => x.id === (t.dataset.show || t.dataset.toggle || t.dataset.del));
     if (!w) return;
     if (t.dataset.show) { HH.applyFilters(w.filters); close(); }
@@ -124,13 +215,14 @@
       const was = user;
       user = s ? s.user : null;
       await refresh();
+      if (ev === 'PASSWORD_RECOVERY') return showNewPassword();
       if (!was && user && ev === 'SIGNED_IN') toast(`Inloggad som ${user.email}`);
     });
 
     $('#accountBtn').hidden = false;
     $('#watchBtn').hidden = false;
     $('#accountBtn').addEventListener('click', () => user ? showWatches() : showLogin());
-    $('#watchBtn').addEventListener('click', () => user ? showSave() : showLogin('Logga in för att bevaka sökningen.'));
+    $('#watchBtn').addEventListener('click', () => user ? showSave() : showLogin('Logga in eller skapa ett konto för att bevaka sökningen.'));
   }
 
   start().catch(e => console.error('Konto kunde inte startas', e));

@@ -13,14 +13,15 @@ Peka den gärna mot GitHub Pages också. Det görs under Settings → Pages → 
 
 1. Skapa ett gratiskonto på https://supabase.com och välj **New project**. Välj region **Stockholm (eu-north-1)**.
 2. Öppna **SQL Editor → New query**, klistra in hela `supabase/schema.sql` och tryck **Run**.
-3. Gå till **Authentication → URL Configuration**.
+3. Gå till **Authentication → Sign In / Providers → Email**: låt *Enable Email provider* och *Confirm email* vara på, sätt *Minimum password length* till **10**.
+4. Gå till **Authentication → URL Configuration**.
    - **Site URL:** sajtens adress, t.ex. `https://gotterhed.github.io/hyreshittarn/` (eller din domän).
    - **Redirect URLs:** lägg till samma adress.
-4. Gå till **Authentication → Emails → SMTP Settings** och slå på **Custom SMTP** med Resend.
+5. Gå till **Authentication → Emails → SMTP Settings** och slå på **Custom SMTP** med Resend.
    Uppgifterna finns i steg 2. Supabase egen mejl klarar bara några få inloggningsmejl i timmen.
    - Host `smtp.resend.com`, port `465`, user `resend`, password = din Resend API-nyckel.
    - Sender: `Hyreshittan <noreply@din-domän.se>`.
-5. Gå till **Project Settings → API**. Där finns tre värden du behöver:
+6. Gå till **Project Settings → API**. Där finns tre värden du behöver:
    - **Project URL**
    - **anon public** key (publik, får ligga på sajten)
    - **service_role** key (**hemlig!** Den ska bara läggas som GitHub-hemlighet)
@@ -54,10 +55,14 @@ window.HH_CONFIG = {
 
 ## Så fungerar det
 
-1. En besökare trycker **Logga in** och anger sin mejl. Då kommer en inloggningslänk, utan lösenord.
+1. En besökare trycker **Logga in → Skapa konto**, anger mejl och lösenord (minst 10 tecken), godkänner integritetspolicyn och bekräftar via ett mejl. Glömt lösenord och Radera konto finns inbyggt.
 2. Besökaren ställer in sina filter och trycker **🔔 Bevaka sökningen**. Filtren sparas i Supabase. Max 10 bevakningar per person.
 3. Var 15:e minut hämtar GitHub Actions nya annonser. Därefter jämför `scraper/notify.js` de nya annonserna med alla aktiva bevakningar och mejlar träffarna via Resend. Samma annons mejlas aldrig två gånger.
 4. Varje mejl har en länk för att avsluta bevakningen. Under **Mina bevakningar** på sajten kan man också pausa, visa eller ta bort bevakningar.
+
+## Integritet (GDPR)
+
+`site/integritet.html` är integritetspolicyn. Fyll i `controller` (ditt namn eller företag) och `contactEmail` i `site/config.js` så visas de i policyn. Samtycke loggas med version och tidpunkt på kontot, konton kan raderas av användaren själv och inaktiva konton raderas efter 24 månader.
 
 ## Kostnad
 

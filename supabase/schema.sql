@@ -55,3 +55,21 @@ language sql security definer set search_path = public as $$
   update public.saved_searches set active = false where unsub_token = token returning true;
 $$;
 grant execute on function public.unsubscribe(uuid) to anon, authenticated;
+
+-- Rätten att bli raderad: användaren raderar sitt eget konto (bevakningar och notislogg följer med via cascade)
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null then raise exception 'Inte inloggad'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- Lagringstid: konton som inte loggat in på 24 månader raderas (anropas av notify.js)
+create or replace function public.cleanup_inactive() returns integer
+language sql security definer set search_path = public, auth as $$
+  with d as (delete from auth.users where coalesce(last_sign_in_at, created_at) < now() - interval '24 months' returning 1)
+  select count(*)::int from d;
+$$;
+revoke all on function public.cleanup_inactive() from public, anon, authenticated;

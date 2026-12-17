@@ -206,3 +206,11 @@ input[type=range] { width: 100%; accent-color: var(--pink); }
 .watch.off { opacity: .5; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 200; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: pop .3s; }
 @media (max-width: 900px) { .account-btn span { display: none; } }
+
+.consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 13.5px; line-height: 1.4; color: var(--ink); cursor: pointer; }
+.consent input { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--violet); flex: none; }
+.consent a { color: var(--violet); }
+.form-err { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #ffe8e3; color: #b3261e; font-size: 13.5px; font-weight: 600; }
+.alt { margin: 14px 0 0 !important; font-size: 14px; }
+.primary.danger { background: #d93025; }
+.dlg input[type=password] { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 16px; outline: 0; }

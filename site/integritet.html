@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Integritetspolicy – Hyreshittan</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <style>
+    body { margin: 0; background: #f7f4ef; color: #1a1530; font: 16px/1.6 'Inter', system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; }
+    a { color: #7b5cff; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; font: 800 24px 'Bricolage Grotesque', sans-serif; }
+    .brand span { background: linear-gradient(120deg, #ff6a3d, #ff3d7f 50%, #7b5cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h1 { font: 800 40px/1.1 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; margin: 28px 0 8px; }
+    h2 { font: 700 21px/1.3 'Bricolage Grotesque', sans-serif; margin: 32px 0 8px; }
+    .lead { font-size: 18px; color: #4a4560; }
+    .box { background: #fff; border-radius: 18px; padding: 18px 22px; margin: 20px 0; box-shadow: 0 1px 2px rgba(26,21,48,.06), 0 8px 24px rgba(26,21,48,.06); }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #ebe6de; vertical-align: top; }
+    th { font-weight: 600; color: #6d6880; font-size: 13px; }
+    small { color: #6d6880; }
+    @media (max-width: 600px) { h1 { font-size: 30px; } table { font-size: 14px; } }
+  </style>
+</head>
+<body>
+<main>
+  <a class="brand" href="./"><img src="logo.svg" alt="" width="36" height="36">Hyres<span>hittan</span></a>
+  <h1>Integritetspolicy</h1>
+  <p class="lead">Du kan använda Hyreshittan helt utan konto. Då sparar vi inga personuppgifter om dig. Skapar du ett konto för att få bevakningsmejl sparar vi bara det som behövs för det.</p>
+
+  <div class="box">
+    <b>Kort sagt</b>
+    <ul>
+      <li>Med konto sparar vi din <b>mejladress</b>, ditt <b>lösenord</b> (krypterat, vi kan aldrig se det), dina <b>bevakningar</b> och vilka annonser vi redan mejlat dig.</li>
+      <li>Vi använder uppgifterna bara för att du ska kunna logga in och få mejl om nya bostäder. Vi säljer eller delar dem aldrig för reklam.</li>
+      <li>Du kan när som helst radera ditt konto under <i>Mina bevakningar → Radera konto</i>. Då försvinner allt direkt.</li>
+    </ul>
+  </div>
+
+  <h2>Personuppgiftsansvarig</h2>
+  <p><span id="controller">Den som driver Hyreshittan</span> är personuppgiftsansvarig. Kontakt: <span id="contact">via kontaktuppgiften på webbplatsen</span>.</p>
+
+  <h2>Vilka uppgifter och varför</h2>
+  <table>
+    <tr><th>Uppgift</th><th>Ändamål</th><th>Rättslig grund</th></tr>
+    <tr><td>Mejladress</td><td>Inloggning, bekräftelse- och återställningsmejl, bevakningsmejl</td><td>Samtycke (art. 6.1 a GDPR) som du ger när du skapar kontot</td></tr>
+    <tr><td>Lösenord (krypterat med bcrypt)</td><td>Inloggning</td><td>Samtycke</td></tr>
+    <tr><td>Bevakningar (dina filter, t.ex. område, rum, maxhyra)</td><td>Hitta nya bostäder som matchar och mejla dig</td><td>Samtycke</td></tr>
+    <tr><td>Logg över skickade annonser</td><td>Så du inte får samma annons två gånger</td><td>Samtycke</td></tr>
+    <tr><td>Tidpunkt och version för ditt samtycke</td><td>Kunna visa att samtycke lämnats</td><td>Rättslig förpliktelse (art. 6.1 c)</td></tr>
+  </table>
+  <p>Vi samlar inte in namn, personnummer, telefonnummer eller annat. Vi använder inga analys-, reklam- eller spårningsverktyg.</p>
+
+  <h2>Lagring i din webbläsare</h2>
+  <p>Dina filterval och favoriter sparas bara lokalt i din webbläsare (localStorage) så att de finns kvar nästa gång. Är du inloggad sparas också en inloggningssession där. Allt detta är nödvändigt för funktionerna du själv använder, och därför visar vi ingen cookie-banner. Du kan rensa det när som helst i webbläsarens inställningar.</p>
+
+  <h2>Vem som behandlar uppgifterna åt oss</h2>
+  <table>
+    <tr><th>Leverantör</th><th>Vad</th><th>Var</th></tr>
+    <tr><td>Supabase</td><td>Konton och databas för bevakningar</td><td>EU (Stockholm, AWS eu-north-1)</td></tr>
+    <tr><td>Resend</td><td>Skickar mejlen</td><td>USA, med EU:s standardavtalsklausuler och personuppgiftsbiträdesavtal</td></tr>
+    <tr><td>GitHub (Microsoft)</td><td>Driftar webbplatsen. Som alla webbservrar ser den din IP-adress när du besöker sidan</td><td>USA, EU–US Data Privacy Framework</td></tr>
+    <tr><td>CARTO / OpenStreetMap</td><td>Kartbilder, bara om du öppnar kartvyn</td><td>EU/USA</td></tr>
+  </table>
+  <p>Typsnitt och programbibliotek ligger på vår egen webbplats, så inga uppgifter skickas till Google Fonts eller andra CDN:er.</p>
+
+  <h2>Hur länge</h2>
+  <p>Uppgifterna sparas så länge du har ett konto. Raderar du kontot raderas mejladress, lösenord, bevakningar och mejllogg direkt. Konton som inte loggat in på 24 månader raderas.</p>
+
+  <h2>Dina rättigheter</h2>
+  <p>Du har rätt att få veta vilka uppgifter vi har om dig, få dem rättade eller raderade, få ut dem (dataportabilitet), invända och återkalla ditt samtycke när som helst. Det enklaste sättet att återkalla är att radera kontot eller pausa en bevakning. Varje bevakningsmejl har också en avsluta-länk. Tycker du att vi hanterar dina uppgifter fel kan du klaga hos <a href="https://www.imy.se" rel="noopener">Integritetsskyddsmyndigheten (IMY)</a>.</p>
+
+  <h2>Säkerhet</h2>
+  <p>All trafik är krypterad (HTTPS). Lösenord lagras bara som krypterade hashvärden. Databasen skyddas med regler som gör att varje användare bara kommer åt sina egna bevakningar. Nyckeln som utskicken använder finns bara i en krypterad hemlighet hos GitHub och aldrig på webbplatsen.</p>
+
+  <h2>Annonserna</h2>
+  <p>Bostadsannonserna hämtas från hyresvärdarnas egna webbplatser och innehåller inga personuppgifter. Gör du en intresseanmälan sker det hos hyresvärden, och då gäller hyresvärdens integritetspolicy.</p>
+
+  <p><small>Version 2026-12-17.</small></p>
+  <p><a href="./">← Tillbaka till Hyreshittan</a></p>
+</main>
+<script src="config.js"></script>
+<script>
+  { const c = window.HH_CONFIG || {};
+    if (c.controller) document.getElementById('controller').textContent = c.controller;
+    if (c.contactEmail) { const a = document.createElement('a'); a.href = 'mailto:' + c.contactEmail; a.textContent = c.contactEmail; const el = document.getElementById('contact'); el.textContent = ''; el.append(a, ` (${c.contactEmail})`); } }
+</script>
+</body>
+</html>

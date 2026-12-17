@@ -1,5 +1,12 @@
 # Slå på inloggning och bevakningsmejl
 
+> **Status 2026-12-17: uppsatt.** Domän `lagenhetsradarn.se` (köpt hos Loopia, DNS hos Cloudflare gratis),
+> Supabase-projekt `pspodizkefqrdodzqghp` (Stockholm), Resend-domän i EU. GitHub: secrets `RESEND_API_KEY`,
+> `SUPABASE_SERVICE_ROLE_KEY`, variabel `SUPABASE_ANON_KEY`. Pages: källa GitHub Actions, egen domän.
+> DNS-poster hos Cloudflare: 4 × A till 185.199.108–111.153 och `www` CNAME `gotterhed.github.io`, alla med proxy av
+> (”DNS only”), samt Resends `resend._domainkey` (TXT), `send` och `rsend` (CNAME) och `_dmarc` (TXT).
+> Guiden nedan beskriver hur det gjordes, om något behöver göras om.
+
 Allt är redan byggt. Det som saknas är konton och nycklar, och de skapar du själv. Räkna med ungefär 30 minuter.
 Sajten ligger kvar på GitHub Pages och behöver ingen annan server.
 

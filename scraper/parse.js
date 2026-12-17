@@ -103,12 +103,14 @@ function parseCard(card, source, extra = {}) {
   const address = hint || parseAddress(card.title, card.text) || parseAddress(extra.pageTitle || '', '') || extra.pageTitle || null;
   if (!address) return null;
 
-  const town = otherTown(head + '\n' + (extra.pageTitle || ''));
+  const city = source.city || 'orebro';
+  const town = otherTown(head + '\n' + (extra.pageTitle || ''), city);
   if (town) return null;
-  const district = findDistrict(head) || findDistrict(extra.detailText || '');
+  const district = findDistrict(head, city) || findDistrict(extra.detailText || '', city);
 
   return {
     source: source.id,
+    city,
     landlord: extra.landlord || source.name,
     address,
     district: district ? titleCase(district.n) : null,

@@ -28,13 +28,20 @@ async function extract(page, opts = {}) {
 }
 
 async function open(page, url) {
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  // One retry: with many tabs at once a slow site sometimes misses the first timeout.
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 })
+    .catch(() => page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }));
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  // Bot check pages ("Ett ögonblick bara…", Cloudflare) usually pass by themselves after a few seconds.
+  for (let i = 0; i < 3 && /ett ögonblick|just a moment|verifieras|checking your browser/i.test(await page.title().catch(() => '') + ' ' + await page.evaluate(() => document.body.innerText.slice(0, 200)).catch(() => '')); i++) {
+    await sleep(5000);
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  }
   await dismissCookies(page);
 }
 
 async function dismissCookies(page) {
-  for (const label of ['Avvisa alla', 'Neka alla', 'Avvisa', 'Neka', 'Tillåt endast nödvändiga', 'Endast nödvändiga', 'Acceptera nödvändiga']) {
+  for (const label of ['Avvisa alla', 'Neka alla', 'Avvisa', 'Neka', 'Avböj', 'Avböj alla', 'Tillåt endast nödvändiga', 'Endast nödvändiga', 'Acceptera nödvändiga', 'Godkänn nödvändiga', 'Acceptera endast nödvändiga', 'Endast nödvändiga cookies']) {
     const b = page.getByRole('button', { name: label, exact: true }).first();
     if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 2000 }).catch(() => {}); await sleep(300); return; }
   }
@@ -149,7 +156,7 @@ async function scrapeGeneric(page, src) {
 
 // "Hämta fler" / "Visa fler" buttons that append more cards to the same page.
 async function clickLoadMore(page, label) {
-  const re = label === true ? /^\s*(hämta|visa|ladda|se)\s+(fler|mer|alla)/i : new RegExp(label, 'i');
+  const re = label === true ? /(hämta|visa|ladda)\s+fler|ladda\s+mer/i : new RegExp(label, 'i');
   for (let i = 0; i < 40; i++) {
     const btn = page.locator('a, button').filter({ hasText: re }).first();
     if (!(await btn.isVisible().catch(() => false))) break;

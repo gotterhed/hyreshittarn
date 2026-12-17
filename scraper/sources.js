@@ -69,6 +69,7 @@ module.exports = [
   { city: 'linkoping', id: 'linghembostad', name: 'Linghem Bostad', site: 'https://linghembostad.se', type: 'generic', url: 'https://linghembostad.se/manstorps-angar/' },
   { city: 'linkoping', id: 'refastigheter', name: 'RE Fastigheter', site: 'https://www.re-fastigheter.se', type: 'generic', url: 'https://www.re-fastigheter.se/sok-bostad/intresseanmalan-bostad' },
   { city: 'linkoping', id: 'lindstrands', name: 'Lindstrands Bygg', site: 'https://lindstrandsbygg.se', type: 'generic', url: 'https://lindstrandsbygg.se/objekt/', linkPattern: 'ledig-lagenhet', detail: true },
+  { city: 'linkoping', id: 'fastgruppen', name: 'Fastgruppen', site: 'https://www.fastgruppen.se', type: 'generic', url: 'https://www.fastgruppen.se/', multiCity: true },
   { city: 'linkoping', id: 'heimstaden-lkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('linköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
 
   // =====================================================================================================
@@ -81,6 +82,7 @@ module.exports = [
   { city: 'jonkoping', id: 'tosito', name: 'Tosito', site: 'https://tosito.se', type: 'generic', url: 'https://tosito.se/hyra-lagenhet-jonkoping/' },
   { city: 'jonkoping', id: 'brandtornet', name: 'Brandtornet', site: 'https://brandtornet.se', type: 'generic', url: 'https://brandtornet.se/lediga-objekt/' },
   { city: 'jonkoping', id: 'romans', name: 'Romans Fastigheter', site: 'https://romansfastigheter.se', type: 'generic', url: 'https://romansfastigheter.se/lagenheter/' },
+  { city: 'jonkoping', id: 'm2gruppen', name: 'M2 Gruppen', site: 'https://www.m2gruppen.se', type: 'generic', url: 'https://www.m2gruppen.se/bostadsfeed/', multiCity: true },
   { city: 'jonkoping', id: 'heimstaden-jkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('jönköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
 
   // =====================================================================================================
@@ -88,12 +90,33 @@ module.exports = [
   // =====================================================================================================
   { city: 'vasteras', id: 'mimer', name: 'Mimer', site: 'https://www.mimer.nu', type: 'generic', url: 'https://www.mimer.nu/sok-ledigt/lediga-lagenheter/', scroll: true, loadMore: true },
   { city: 'vasteras', id: 'aroseken', name: 'Aroseken', site: 'https://www.aroseken.se', type: 'momentum', url: 'https://minasidor.aroseken.se/market/residential' },
+  { city: 'vasteras', id: 'kvarnvreten', name: 'Kvarnvreten', site: 'https://kvarnvreten.se', type: 'generic', url: 'https://kvarnvreten.se/lediga-lagenheter/' },
+  { city: 'vasteras', id: 'malarblocket', name: 'Mälarblocket', site: 'https://malarblocket.se', type: 'generic', url: 'https://malarblocket.se/lediga-lagenheter/' },
+  { city: 'vasteras', id: 'imperia', name: 'Imperia Fastigheter', site: 'https://imperiafastigheter.se', type: 'generic', url: 'https://imperiafastigheter.se/lediga-lagenheter/', multiCity: true },
+  { city: 'vasteras', id: 'mellinger', name: 'Mellinger Fastigheter', site: 'https://www.mellingerfastigheter.se', type: 'generic', url: 'https://www.mellingerfastigheter.se/lediga-lagenheter' },
+  { city: 'vasteras', id: 'derbo', name: 'Derbo Förvaltning', site: 'https://www.derbo.se', type: 'generic', url: 'https://www.derbo.se/lediga-lagenheter' },
+  { city: 'vasteras', id: 'sofienas', name: 'Sofienäs Fastighet', site: 'https://sofienas.se', type: 'generic', url: 'https://sofienas.se/lediga-l%C3%A4genheter-1557553' },
+  { city: 'vasteras', id: 'wallinbygg', name: 'Wallin Bygg', site: 'https://www.wallinbygg.se', type: 'generic', url: 'https://www.wallinbygg.se/?page_id=12' },
   { city: 'vasteras', id: 'heimstaden-vas', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('västerås')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
 
   // =====================================================================================================
   // Karlstad
   // =====================================================================================================
   { city: 'karlstad', id: 'kbab', name: 'Karlstads Bostads AB (KBAB)', site: 'https://kbab.se', type: 'momentum', url: 'https://minasidor.kbab.se/market/residential' },
+  { city: 'karlstad', id: 'karlstadshus', name: 'Stiftelsen Karlstadshus', site: 'https://www.stiftelsen-karlstadshus.se', type: 'generic', url: 'https://www.stiftelsen-karlstadshus.se/ledigt/lagenhet', loadMore: true },
+  { city: 'karlstad', id: 'campushills', name: 'Campus Hills', site: 'https://campushills.se', type: 'generic', url: 'https://campushills.se/lediga-lagenheter/' },
+  { city: 'karlstad', id: 'erna', name: 'Erna Fastigheter', site: 'https://ernafastigheter.se', type: 'generic', url: 'https://ernafastigheter.se/sok-lagenhet/', multiCity: true },
+  { city: 'karlstad', id: 'ciab', name: 'CIAB Fastigheter', site: 'https://www.ciabfastigheter.se', type: 'generic', url: 'https://www.ciabfastigheter.se/lediga-lagenheter/' },
+  { city: 'karlstad', id: 'linstad', name: 'Linstad Fastighets AB', site: 'https://www.linstad.se', type: 'generic', url: 'https://www.linstad.se/se-ledigt/' },
+  { city: 'karlstad', id: 'profilinvest', name: 'Profil Invest', site: 'https://www.profilinvest.nu', type: 'generic', url: 'https://www.profilinvest.nu/objekt.php', multiCity: true },
+  { city: 'karlstad', id: 'wermlandsinvest', name: 'Wermlands Invest', site: 'https://wermlandsinvest.se', type: 'generic', url: 'https://wermlandsinvest.se/bostader/lediga-bostader/' },
+  { city: 'karlstad', id: 'karlstadhusab', name: 'KarlstadHus', site: 'https://www.karlstadhus.se', type: 'generic', url: 'https://www.karlstadhus.se/lediga-lagenheter/' },
+  { city: 'karlstad', id: 'capriga', name: 'Capriga Fastigheter', site: 'https://capriga.se', type: 'generic', url: 'https://capriga.se/lediga-lagenheter/' },
+  { city: 'karlstad', id: 'pfabostad', name: 'PFA Bostad', site: 'https://pfabostad.se', type: 'generic', url: 'https://pfabostad.se/lediga-objekt/', multiCity: true },
+  { city: 'karlstad', id: 'pramkanalen', name: 'Pråmkanalen Fastigheter', site: 'https://pramkanalen.se', type: 'generic', url: 'https://pramkanalen.se/lediga-objekt/' },
+  { city: 'karlstad', id: 'stenbron', name: 'Stenbron Fastigheter', site: 'https://stenbron.se', type: 'generic', url: 'https://stenbron.se/lediga-objekt/' },
+  { city: 'karlstad', id: 'rohm', name: 'Rohm & Co Förvaltning', site: 'https://www.rohmforvaltning.se', type: 'generic', url: 'https://www.rohmforvaltning.se/lediga-lagenheter' },
+  { city: 'karlstad', id: 'almen21', name: 'Almen 21', site: 'https://almen21.se', type: 'generic', url: 'https://almen21.se/alla-lagenheter' },
   { city: 'karlstad', id: 'heimstaden-ksd', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('karlstad')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
 
   // =====================================================================================================
@@ -104,21 +127,27 @@ module.exports = [
   { city: 'goteborg', id: 'sgs', name: 'SGS Studentbostäder', site: 'https://www.sgs.se', type: 'momentum', url: 'https://minasidor.sgs.se/market/residential' },
   { city: 'goteborg', id: 'wallenstam', name: 'Wallenstam', site: 'https://www.wallenstam.se', type: 'generic', url: 'https://www.wallenstam.se/lediga-bostader/', scroll: true, loadMore: true },
   { city: 'goteborg', id: 'robertdicksons', name: 'Robert Dicksons Stiftelse', site: 'https://robertdicksons.se', type: 'generic', url: 'https://robertdicksons.se/ledigt/lagenhet', loadMore: true },
-  { city: 'goteborg', id: 'opfastigheter-gbg', name: 'OP Fastigheter', site: 'https://www.opfastigheter.se', type: 'generic', url: 'https://www.opfastigheter.se/bostader/', textMustMatch: 'göteborg|goteborg' },
   { city: 'goteborg', id: 'derome', name: 'Derome Bostad', site: 'https://www.deromebostad.se', type: 'generic', url: 'https://www.deromebostad.se/sok-bostad/projekt/utslagsplatsen', multiCity: true },
   { city: 'goteborg', id: 'byggvesta', name: 'ByggVesta', site: 'https://byggvesta.se', type: 'generic', url: 'https://marknad.byggvesta.se/pgSearchResult.aspx', multiCity: true },
+  { city: 'goteborg', id: 'amlovs', name: 'Amlövs Fastighetsförvaltning', site: 'https://amlovs.se', type: 'generic', url: 'https://amlovs.se/lediga-lagenheter/' },
+  { city: 'goteborg', id: 'sigillet', name: 'Sigillet Fastighet', site: 'https://sigillet-fastighet.se', type: 'generic', url: 'https://sigillet-fastighet.se/for-vara-hyresgaster/lediga-lagenheter/' },
+  { city: 'goteborg', id: 'berzelius', name: 'Berzelius Fastigheter', site: 'https://berzeliusfastigheter.se', type: 'generic', url: 'https://berzeliusfastigheter.se/lediga-bostader/' },
+  { city: 'goteborg', id: 'brorjohansson', name: 'Bror Johansson & Co', site: 'https://www.brorjohansson.se', type: 'generic', url: 'https://www.brorjohansson.se/lediga-objekt' },
+  { city: 'goteborg', id: 'tffastigheter', name: 'TF Fastigheter', site: 'https://tf-fastigheter.se', type: 'generic', url: 'https://tf-fastigheter.se/lediga-lagenheter-2/' },
+  { city: 'goteborg', id: 'vastkupan', name: 'Västkupan Fastigheter', site: 'https://www.vastkupan.com', type: 'generic', url: 'https://www.vastkupan.com/lediga-lagenheter/' },
+  { city: 'goteborg', id: 'byggnadsbolaget', name: 'Byggnadsbolaget', site: 'https://www.byggnadsbolaget.com', type: 'generic', url: 'https://www.byggnadsbolaget.com/hyra-lagenhet/' },
   { city: 'goteborg', id: 'heimstaden-gbg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('göteborg')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
 
   // =====================================================================================================
   // Hyresvärdar med flera orter på samma sida: varje annons placeras i den stad den nämner.
   // =====================================================================================================
   { city: '*', id: 'balder', name: 'Balder', site: 'https://www.balder.se', type: 'generic', url: 'https://www.balder.se/lediga-lagenheter', paginate: true },
-  { city: '*', id: 'victoriahem', name: 'Victoriahem', site: 'https://www.victoriahem.se', type: 'generic', url: 'https://www.victoriahem.se/sok-ledigt/ledigt-just-nu/?sType=1', paginate: true, loadMore: true },
+  { city: '*', id: 'victoriahem', name: 'Victoriahem', site: 'https://www.victoriahem.se', type: 'generic', url: 'https://www.victoriahem.se/sok-ledigt/ledigt-just-nu/?sType=1', loadMore: '^\\s*Visa fler\\s*$' },
   { city: '*', id: 'willhem', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/', scroll: true, loadMore: true },
   { city: '*', id: 'rikshem', name: 'Rikshem', site: 'https://www.rikshem.se', type: 'generic', url: 'https://minasidor.rikshem.se/ledigt/lagenhet', loadMore: true },
   { city: '*', id: 'riksbyggen', name: 'Riksbyggen', site: 'https://www.riksbyggen.se', type: 'generic', url: 'https://www.riksbyggen.se/bostad/?choice=rent', paginate: true },
   { city: '*', id: 'kfastigheter', name: 'K-Fastigheter', site: 'https://www.k-fastigheter.se', type: 'generic', url: 'https://www.k-fastigheter.se/lediga-lagenheter/', scroll: true, loadMore: true },
-  { city: '*', id: 'bostadvasteras', name: 'Bostad Västerås', site: 'https://www.bostadvasteras.se', type: 'generic', url: 'https://minasidor.bostadvasteras.se/ledigt/lagenhet', loadMore: true },
+  { city: 'vasteras', id: 'bostadvasteras', name: 'Bostad Västerås', site: 'https://www.bostadvasteras.se', type: 'generic', url: 'https://minasidor.bostadvasteras.se/ledigt/lagenhet', loadMore: true, multiCity: true },
   { city: '*', id: 'bostjarnan', name: 'Bostjärnan', site: 'https://www.bostjarnan.se', type: 'generic', url: 'https://minasidor.bostjarnan.se/ledigt/lagenhet', loadMore: true },
   { city: '*', id: 'cafastigheter', name: 'CA Fastigheter', site: 'https://cafastigheter.se', type: 'generic', url: 'https://minasidor.cafastigheter.se/ledigt/lagenhet', loadMore: true },
   { city: '*', id: 'nivika', name: 'Nivika', site: 'https://nivika.se', type: 'generic', url: 'https://minasidor.nivika.se/ledigt/lagenhet', loadMore: true },
@@ -131,8 +160,13 @@ module.exports = [
   { city: '*', id: 'mannersons', name: 'Mannersons Fastigheter', site: 'https://mannersons.se', type: 'generic', url: 'https://mannersons.se/lediga-lagenheter/' },
   { city: '*', id: 'ikano', name: 'Ikano Bostad', site: 'https://www.ikanobostad.se', type: 'generic', url: 'https://www.ikanobostad.se/hyra-bostad/', scroll: true, loadMore: true },
   { city: '*', id: 'sbsstudent', name: 'SBS Studentbostäder', site: 'https://sbsstudent.se', type: 'generic', url: 'https://sbsstudent.se/lediga-bostader/', listingType: 'student', scroll: true, loadMore: true },
-  { city: '*', id: 'sbfbostad', name: 'Svenska Bostadsfonden', site: 'https://sbfbostad.se', type: 'generic', url: 'https://sbfbostad.se/lediga-lagenheter/', scroll: true },
-  { city: '*', id: 'k2a', name: 'K2A', site: 'https://k2a.se', type: 'generic', url: 'https://minasidor.k2a.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'k2a', name: 'K2A', site: 'https://k2a.se', type: 'generic', url: 'https://minasidor.k2a.se/ledigt/lagenhet', clickText: 'Hyresbostad', loadMore: true },
+  { city: '*', id: 'akka', name: 'Akka Egendom', site: 'https://www.akkaegendom.se', type: 'generic', url: 'https://www.akkaegendom.se/ledigt', scroll: true },
+  { city: '*', id: 'hemvist', name: 'Hemvist Förvaltning', site: 'https://www.hemvistforvaltning.se', type: 'generic', url: 'https://bostad.hemvistforvaltning.se/', loadMore: true },
+  { city: '*', id: 'vshus', name: 'VS Hus', site: 'https://www.vs-hus.se', type: 'generic', url: 'https://www.vs-hus.se/ledigt/lagenhet', loadMore: true },
+  { city: '*', id: 'fortinova', name: 'Fortinova', site: 'https://www.fortinova.se', type: 'generic', url: 'https://www.fortinova.se/lediga-lagenheter/', scroll: true, loadMore: true },
+  { city: '*', id: 'vasterstaden', name: 'Västerstaden', site: 'https://www.vasterstaden.se', type: 'generic', url: 'https://www.vasterstaden.se/bostader/', scroll: true },
+  { city: '*', id: 'ffastighet', name: 'FF Fastighetsservice', site: 'https://ff-fastighetsservice.se', type: 'generic', url: 'https://ff-fastighetsservice.se/tjanster/ledigalagenheter/' },
   // Botrygg och Lundbergs har egna Örebrokällor ovan; här tas övriga städer.
   { city: '*', id: 'botrygg-ovriga', name: 'Botrygg', site: 'https://www.botrygg.se', type: 'momentum', url: 'https://kundsidor.botrygg.se/market/residential', skipCities: ['orebro'] },
   { city: '*', id: 'lundbergs-ovriga', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter', scroll: true, skipCities: ['orebro'] },

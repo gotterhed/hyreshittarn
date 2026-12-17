@@ -107,7 +107,6 @@ module.exports = [
   // =====================================================================================================
   // Karlstad
   // =====================================================================================================
-  { city: 'karlstad', id: 'dorfab', name: 'Dorfab Invest', site: 'https://www.dorfab.se', type: 'generic', url: 'https://www.dorfab.se/ledigt.php' },
   { city: 'karlstad', id: 'kbab', name: 'Karlstads Bostads AB (KBAB)', site: 'https://kbab.se', type: 'momentum', url: 'https://minasidor.kbab.se/market/residential' },
   { city: 'karlstad', id: 'karlstadshus', name: 'Stiftelsen Karlstadshus', site: 'https://www.stiftelsen-karlstadshus.se', type: 'generic', url: 'https://www.stiftelsen-karlstadshus.se/ledigt/lagenhet', loadMore: true },
   { city: 'karlstad', id: 'campushills', name: 'Campus Hills', site: 'https://campushills.se', type: 'generic', url: 'https://campushills.se/lediga-lagenheter/' },
@@ -149,8 +148,6 @@ module.exports = [
   // =====================================================================================================
   // Hyresvärdar med flera orter på samma sida: varje annons placeras i den stad den nämner.
   // =====================================================================================================
-  { city: '*', id: 'linden', name: 'Linden Fastighets AB', site: 'https://linden-fastighetsab.se', type: 'momentum', url: 'https://minasidor.linden-fastighetsab.se/market/residential' },
-  { city: '*', id: 'enklahem', name: 'Enkla Hem', site: 'https://enklahem.se', type: 'generic', url: 'https://enklahem.se/lediga-bostader/' },
   { city: '*', id: 'balder', name: 'Balder', site: 'https://www.balder.se', type: 'generic', url: 'https://www.balder.se/lediga-lagenheter', paginate: true },
   { city: '*', id: 'victoriahem', name: 'Victoriahem', site: 'https://www.victoriahem.se', type: 'generic', url: 'https://www.victoriahem.se/sok-ledigt/ledigt-just-nu/?sType=1', loadMore: '^\\s*Visa fler\\s*$' },
   { city: '*', id: 'rikshem', name: 'Rikshem', site: 'https://www.rikshem.se', type: 'generic', url: 'https://minasidor.rikshem.se/ledigt/lagenhet', loadMore: true },

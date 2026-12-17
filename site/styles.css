@@ -218,3 +218,31 @@ input[type=range] { width: 100%; accent-color: var(--pink); }
 /* Låst läge: annonserna visas bara för inloggade */
 body.locked .dlg-x { display: none; }
 body.locked .layout, body.locked .toolbar, body.locked .hero { filter: blur(5px); pointer-events: none; user-select: none; }
+
+/* Startsida för utloggade: säljtext + konto */
+.dlg:has(.landing) { width: min(1040px, 94vw); padding: 0; max-height: 92vh; overflow: auto; }
+.landing { display: grid; grid-template-columns: 1.25fr 1fr; }
+.pitch { padding: 40px 40px 36px; background: linear-gradient(150deg, #1a1530 0%, #2e2160 60%, #5a3fd6 130%); color: #fff; border-radius: 24px 0 0 24px; position: relative; overflow: hidden; }
+.pitch::after { content: ""; position: absolute; right: -90px; bottom: -90px; width: 260px; height: 260px; border-radius: 50%; border: 2px solid rgba(200, 245, 96, .35); box-shadow: 0 0 0 40px rgba(200, 245, 96, .08), 0 0 0 80px rgba(200, 245, 96, .05); pointer-events: none; }
+.pitch-kicker { display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(200, 245, 96, .16); color: var(--lime); font-weight: 700; font-size: 13px; }
+.pitch h1 { font: 800 38px/1.05 var(--head); letter-spacing: -.03em; margin: 14px 0 12px; }
+.pitch h1 em { font-style: normal; color: var(--lime); }
+.dlg .pitch p { color: rgba(255, 255, 255, .82); }
+.pitch-lead { font-size: 16px; }
+.pitch-list { list-style: none; padding: 0; margin: 4px 0 18px; display: grid; gap: 12px; }
+.pitch-list li { display: grid; gap: 2px; }
+.pitch-list b { font-size: 15px; }
+.pitch-list span { color: rgba(255, 255, 255, .72); font-size: 14px; }
+.dlg .pitch .pitch-city { margin: 0; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .08); font-size: 14px; }
+.pitch:focus { outline: 0; }
+.pitch-cta { display: none; }
+.landing-auth { padding: 40px 36px; align-self: center; }
+.city-field { display: grid; gap: 6px; margin-top: 10px; font-weight: 600; font-size: 14px; }
+.city-field select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 16px; background: #fff; }
+@media (max-width: 820px) {
+  .landing { grid-template-columns: 1fr; }
+  .pitch { border-radius: 24px 24px 0 0; padding: 28px 24px; }
+  .pitch h1 { font-size: 30px; }
+  .pitch-cta { display: block; margin: 0 0 16px; padding: 14px; border-radius: 14px; text-align: center; font-weight: 700; color: var(--ink); background: var(--lime); text-decoration: none; }
+  .landing-auth { padding: 24px; }
+}

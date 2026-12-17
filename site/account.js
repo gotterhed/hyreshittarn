@@ -28,15 +28,36 @@
   // ---------- views ----------
   const CONSENT_VERSION = '2026-12-17';
   const minPw = 10;
+  // Orter: Örebro först. Lägg till fler här när skrapan stödjer dem (soon: true visar dem som "kommer snart").
+  const CITIES = [{ id: 'orebro', name: 'Örebro' }, { id: 'fler', name: 'Fler orter', soon: true }];
+  const PITCH = `
+    <section class="pitch" tabindex="-1" autofocus>
+      <span class="pitch-kicker">📡 Gratis bostadsbevakning</span>
+      <h1>Alla lediga hyresrätter. <em>En radar.</em></h1>
+      <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar ÖBO och stadens privata hyresvärdar åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
+      <ul class="pitch-list">
+        <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>ÖBO och 30+ privata hyresvärdar i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>
+        <li><b>⚡ Uppdateras var 15:e minut</b><span>Radarn sveper hela dygnet, så du ser nya lägenheter innan de hunnit få hundratals anmälningar.</span></li>
+        <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig så fort en ny lägenhet matchar.</span></li>
+        <li><b>🗺️ Filter och karta</b><span>Sök på stadsdel, gata eller hyresvärd och se allt på kartan.</span></li>
+        <li><b>👉 Direkt till intresseanmälan</b><span>Varje annons länkar rakt till hyresvärdens egen sida, där du anmäler intresse.</span></li>
+      </ul>
+      <a class="pitch-cta" href="#authForm" onclick="event.preventDefault();document.getElementById('authEmail').focus()">Kom igång gratis ↓</a>
+      <p class="pitch-city">📍 Just nu i <b>Örebro</b>. Fler orter är på väg, och du väljer din ort när du skapar konto.</p>
+    </section>`;
 
   function showLogin(reason, mode = 'login') {
     const signup = mode === 'signup';
-    body.innerHTML = `
+    const form = `
       <h2>${signup ? 'Skapa konto' : 'Logga in'}</h2>
       <p>${esc(reason || 'Spara dina sökningar och få mejl direkt när en ny bostad som matchar dyker upp.')}</p>
       <form id="authForm" novalidate>
         <input type="email" id="authEmail" required placeholder="din@mejl.se" autocomplete="email" aria-label="Mejladress">
         <input type="password" id="authPw" required minlength="${signup ? minPw : 1}" placeholder="${signup ? `Lösenord (minst ${minPw} tecken)` : 'Lösenord'}" autocomplete="${signup ? 'new-password' : 'current-password'}" aria-label="Lösenord" style="margin-top:10px">
+        ${signup ? `<label class="city-field">Din ort
+          <select id="authCity" aria-label="Välj ort">
+            ${CITIES.map(c => `<option value="${c.id}"${c.id === 'orebro' ? ' selected' : ''}${c.soon ? ' disabled' : ''}>${c.name}${c.soon ? ' (kommer snart)' : ''}</option>`).join('')}
+          </select></label>` : ''}
         ${signup ? `<label class="consent"><input type="checkbox" id="authConsent" required>
           <span>Jag har läst <a href="integritet.html" target="_blank">integritetspolicyn</a> och godkänner att Lägenhetsradarn sparar min mejladress och mina bevakningar för att kunna skicka mejl om nya bostäder. Jag kan när som helst radera mitt konto.</span></label>` : ''}
         <div class="form-err" id="authErr" hidden></div>
@@ -45,6 +66,7 @@
       <p class="alt">${signup
         ? 'Har du redan ett konto? <button class="link-btn" data-mode="login">Logga in</button>'
         : 'Ny här? <button class="link-btn" data-mode="signup">Skapa konto</button> · <button class="link-btn" data-mode="reset">Glömt lösenordet?</button>'}</p>`;
+    body.innerHTML = locked ? `<div class="landing">${PITCH}<div class="landing-auth">${form}</div></div>` : form;
     open();
     const err = m => { const e = $('#authErr'); e.textContent = m; e.hidden = !m; };
     $('#authForm').addEventListener('submit', async e => {
@@ -58,7 +80,7 @@
       if (signup) {
         const { data, error } = await sb.auth.signUp({ email, password, options: {
           emailRedirectTo: location.origin + location.pathname,
-          data: { consent_version: CONSENT_VERSION, consent_at: new Date().toISOString() },
+          data: { consent_version: CONSENT_VERSION, consent_at: new Date().toISOString(), city: ($('#authCity') || {}).value || 'orebro' },
         } });
         $('#authBtn').disabled = false;
         if (error) return err(svError(error));

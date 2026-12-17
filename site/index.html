@@ -3,8 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lägenhetsradarn – alla lediga hyresrätter i Örebro på ett ställe</title>
-  <meta name="description" content="Lägenhetsradarn samlar lediga lägenheter från 30+ hyresvärdar i Örebro. Uppdateras var 15:e minut.">
+  <title>Lägenhetsradarn – alla lediga hyresrätter i din stad på ett ställe</title>
+  <meta name="description" content="Alla lediga hyresrätter i din stad samlade på ett ställe. Lägenhetsradarn bevakar hyresvärdarna i Örebro, Linköping, Göteborg, Jönköping, Västerås och Karlstad.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lägenhetsradarn">
+  <meta property="og:title" content="Lägenhetsradarn – alla lediga hyresrätter i din stad på ett ställe">
+  <meta property="og:description" content="Alla lediga hyresrätter i din stad samlade på ett ställe. Få mejl direkt när en ny lägenhet som passar dig dyker upp.">
+  <meta property="og:url" content="https://lagenhetsradarn.se/">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/fonts/fonts.css">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
@@ -19,12 +25,12 @@
       <img src="logo.svg" alt="" width="40" height="40">
       <span class="wordmark">Lägenhets<span>radarn</span></span>
     </a>
-    <div class="city-pill" title="Fler städer kommer">📍 Örebro</div>
+    <label class="city-pill" title="Byt stad">📍 <select id="citySel" aria-label="Välj stad"><option value="orebro">Örebro</option></select></label>
     <div class="live" id="live">
       <span class="dot"></span>
       <span id="liveText">Hämtar annonser…</span>
     </div>
-    <button class="account-btn" id="accountBtn" hidden>🔔 <span id="accountLabel">Logga in</span></button>
+    <button class="account-btn" id="accountBtn" hidden>👤 <span id="accountLabel">Logga in</span></button>
   </header>
 
   <div class="layout">
@@ -86,7 +92,7 @@
     <main class="results">
       <div class="hero" id="hero">
         <h1>Hitta ditt nästa hem <em>innan</em> alla andra.</h1>
-        <p>Vi läser av 30+ hyresvärdar i Örebro var 15:e minut och samlar allt här. Klicka på en bostad för att göra intresseanmälan direkt hos hyresvärden.</p>
+        <p>Vi läser av hyresvärdarna i <span class="cityName">Örebro</span> löpande och samlar allt här. Klicka på en bostad för att göra intresseanmälan direkt hos hyresvärden.</p>
       </div>
 
       <div class="toolbar">
@@ -138,6 +144,7 @@
   <div class="toast" id="toast" hidden></div>
   <script src="vendor/leaflet/leaflet.js" defer></script>
   <script src="config.js"></script>
+  <script src="cities.js" defer></script>
   <script src="filter.js" defer></script>
   <script src="app.js" defer></script>
   <script src="account.js" defer></script>

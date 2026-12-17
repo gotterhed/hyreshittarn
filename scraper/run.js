@@ -7,8 +7,12 @@ const path = require('path');
 const { chromium } = require('playwright');
 const SOURCES = process.env.SOURCES_FILE ? require(path.resolve(process.env.SOURCES_FILE)) : require('./sources');
 const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./parse');
-const { findDistrict } = require('./areas');
+const { findDistrict, detectCity } = require('./areas');
 const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor } = require('./geo');
+const { CITIES } = require('../site/cities');
+
+// OSM district names: "Innerstaden" etc. Drop administrative suffixes so the filter chips stay short.
+const cleanDistrict = s => s ? s.replace(/\s+(stadsdel|stadsdelsområde|distrikt|församling)$/i, '').trim() : null;
 
 const DATA_DIR = path.join(__dirname, '..', 'site', 'data');
 const OUT = path.join(DATA_DIR, 'listings.json');
@@ -24,13 +28,20 @@ async function extract(page, opts = {}) {
 }
 
 async function open(page, url) {
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  // One retry: with many tabs at once a slow site sometimes misses the first timeout.
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 })
+    .catch(() => page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }));
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  // Bot check pages ("Ett ögonblick bara…", Cloudflare) usually pass by themselves after a few seconds.
+  for (let i = 0; i < 3 && /ett ögonblick|just a moment|verifieras|checking your browser/i.test(await page.title().catch(() => '') + ' ' + await page.evaluate(() => document.body.innerText.slice(0, 200)).catch(() => '')); i++) {
+    await sleep(5000);
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  }
   await dismissCookies(page);
 }
 
 async function dismissCookies(page) {
-  for (const label of ['Avvisa alla', 'Neka alla', 'Avvisa', 'Neka', 'Tillåt endast nödvändiga', 'Endast nödvändiga', 'Acceptera nödvändiga']) {
+  for (const label of ['Avvisa alla', 'Neka alla', 'Avvisa', 'Neka', 'Avböj', 'Avböj alla', 'Tillåt endast nödvändiga', 'Endast nödvändiga', 'Acceptera nödvändiga', 'Godkänn nödvändiga', 'Acceptera endast nödvändiga', 'Endast nödvändiga cookies']) {
     const b = page.getByRole('button', { name: label, exact: true }).first();
     if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 2000 }).catch(() => {}); await sleep(300); return; }
   }
@@ -120,6 +131,8 @@ async function scrapeGeneric(page, src) {
     return out;
   }
   await autoScroll(page, src.scroll ? 8 : 2);
+  if (src.loadMore) await clickLoadMore(page, src.loadMore);
+  if (src.paginate) return scrapePages(page, src);
   const seen = new Set();
   for (let p = 0; p < (src.nextButton ? 12 : 1); p++) {
     const cards = await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern });
@@ -138,6 +151,47 @@ async function scrapeGeneric(page, src) {
     await sleep(1500);
   }
   if (!out.length) out.debug = await page.evaluate(() => `${document.title} | ${document.body.innerText.length} chars | ${document.body.innerText.replace(/\s+/g, ' ').slice(0, 160)}`);
+  return out;
+}
+
+// "Hämta fler" / "Visa fler" buttons that append more cards to the same page.
+async function clickLoadMore(page, label) {
+  const re = label === true ? /(hämta|visa|ladda)\s+fler|ladda\s+mer/i : new RegExp(label, 'i');
+  for (let i = 0; i < 40; i++) {
+    const btn = page.locator('a, button').filter({ hasText: re }).first();
+    if (!(await btn.isVisible().catch(() => false))) break;
+    const before = await page.evaluate(() => document.body.innerText.length);
+    await btn.click({ timeout: 5000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+    await sleep(800);
+    if (await page.evaluate(() => document.body.innerText.length) === before) break;
+  }
+}
+
+// Numbered pagination links (1 2 3 … Nästa): visit every page that the pager links to.
+async function scrapePages(page, src) {
+  const out = [];
+  const seen = new Set();
+  const visited = new Set([page.url()]);
+  const collect = async () => {
+    for (const c of await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern })) {
+      const k = (c.url || '') + '|' + c.text.slice(0, 80);
+      if (!seen.has(k)) { seen.add(k); out.push({ card: c, extra: {} }); }
+    }
+  };
+  await collect();
+  const pagerLinks = () => page.evaluate(() => [...document.querySelectorAll('a[href]')]
+    .filter(a => /^\s*(\d{1,2}|nästa|next|›|»)\s*$/i.test(a.innerText) && !/^(#|javascript:)/.test(a.getAttribute('href')))
+    .map(a => a.href.replace(/#.*$/, '')));
+  const queue = [...new Set(await pagerLinks())];
+  while (queue.length && visited.size < 30) {
+    const u = queue.shift();
+    if (visited.has(u)) continue;
+    visited.add(u);
+    await open(page, u);
+    await collect();
+    for (const n of await pagerLinks()) if (!visited.has(n) && !queue.includes(n)) queue.push(n);
+  }
   return out;
 }
 
@@ -182,42 +236,70 @@ async function main() {
   const status = [];
   let listings = [];
 
-  for (const src of sources) {
-    const t0 = Date.now();
-    const page = await ctx.newPage();
-    let raw = [];
-    let error = null;
-    try {
-      raw = await ADAPTERS[src.type](page, src);
-      if (src.detail) for (const item of raw) await enrichDetail(ctx, item, detailCache);
-    } catch (e) {
-      error = String(e.message || e).split('\n')[0].slice(0, 300);
-    } finally { await page.close().catch(() => {}); }
+  // Several sources at a time (each in its own tab) so that all cities fit in one run.
+  const CONCURRENCY = +process.env.CONCURRENCY || 4;
+  const queue = [...sources];
+  const results = new Map();
+  async function worker() {
+    while (queue.length) {
+      const src = queue.shift();
+      const t0 = Date.now();
+      const page = await ctx.newPage();
+      let raw = [];
+      let error = null;
+      try {
+        raw = await ADAPTERS[src.type](page, src);
+        if (src.detail) for (const item of raw) await enrichDetail(ctx, item, detailCache);
+      } catch (e) {
+        error = String(e.message || e).split('\n')[0].slice(0, 300);
+      } finally { await page.close().catch(() => {}); }
 
-    const parsed = [];
-    for (const { card, extra } of raw) {
-      if (src.urlMustMatch && !(new RegExp(src.urlMustMatch, 'i').test(card.url || ''))) continue;
-      const l = parseCard(card, src, extra);
-      if (!l) continue;
-      if (src.marketplace) { l.via = src.name; l.landlord = 'Annan hyresvärd'; }
-      parsed.push(l);
+      const parsed = [];
+      for (const { card, extra } of raw) {
+        if (src.urlMustMatch && !(new RegExp(src.urlMustMatch, 'i').test(card.url || ''))) continue;
+        if (src.textMustMatch && !(new RegExp(src.textMustMatch, 'i').test(`${card.title}\n${card.text}`))) continue;
+        let s2 = src;
+        if (src.city === '*') {
+          // Source covering many towns: place each card in the covered city it names (or drop it).
+          const city = detectCity(`${card.title}\n${card.text}\n${card.url || ''}\n${extra.pageTitle || ''}`, src.skipCities);
+          if (!city) continue;
+          s2 = { ...src, city };
+        }
+        const l = parseCard(card, s2, extra);
+        if (!l) continue;
+        if (src.marketplace) { l.via = src.name; l.landlord = 'Annan hyresvärd'; }
+        parsed.push(l);
+      }
+      const perCity = {};
+      for (const l of parsed) perCity[l.city] = (perCity[l.city] || 0) + 1;
+      results.set(src.id, { parsed, status: { id: src.id, name: src.name, city: src.city || 'orebro', perCity, site: src.site, url: src.url, count: parsed.length, raw: raw.length, ok: !error, error, debug: raw.debug, ms: Date.now() - t0, checkedAt: new Date().toISOString() } });
+      console.log(`${error ? '✗' : '✓'} ${(src.city || 'orebro').slice(0, 9).padEnd(9)} ${src.id.padEnd(22)} ${String(parsed.length).padStart(3)} listings (${raw.length} cards) ${error || raw.debug || ''}`);
     }
-    status.push({ id: src.id, name: src.name, site: src.site, url: src.url, count: parsed.length, raw: raw.length, ok: !error, error, debug: raw.debug, ms: Date.now() - t0, checkedAt: new Date().toISOString() });
-    console.log(`${error ? '✗' : '✓'} ${src.id.padEnd(18)} ${String(parsed.length).padStart(3)} listings (${raw.length} cards) ${error || raw.debug || ''}`);
-    listings.push(...parsed);
+  }
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  for (const src of sources) {
+    const r = results.get(src.id);
+    status.push(r.status);
+    listings.push(...r.parsed);
   }
   await browser.close();
 
   // Partial run: keep listings from sources not scraped this time.
   if (only.length) listings.push(...prev.listings.filter(l => !only.includes(l.source)));
 
-  // Geocode, then name the district after ÖBO's stadsdelar (point-in-polygon) and derive the zone
+  // Geocode. Örebro: district = ÖBO:s stadsdel (point-in-polygon), zone from the area.
+  // Other cities: district = the OpenStreetMap stadsdel (suburb) of the address, zone = väderstreck of the district's midpoint.
   await loadAreas();
   for (const l of listings) {
+    l.city = l.city || 'orebro';
     l.textDistrict = l.district;
-    const g = await geocode(l.address);
-    if (!g) { l.district = null; continue; }
-    l.lat = g.lat; l.lon = g.lon;
+    const g = await geocode(l.address, l.city);
+    if (!g) { l.district = null; if (l.lat == null) continue; } else { l.lat = g.lat; l.lon = g.lon; }
+    if (l.city !== 'orebro') {
+      l.district = g && cleanDistrict(g.suburb || g.quarter) || null;
+      continue;
+    }
+    if (!g) continue;
     const area = areaFor(g.lat, g.lon);
     if (area) { l.district = area.name; l.zone = area.zone; continue; }
     l.district = null; // only ÖBO:s stadsdelsnamn are used as districts
@@ -226,10 +308,26 @@ async function main() {
       l.zone = d ? d.zone : zoneFromPoint(g.lat, g.lon);
     }
   }
+  // Zones for the other cities: one väderstreck per stadsdel (its listings' midpoint), else the address itself.
+  const mid = new Map();
+  for (const l of listings) {
+    if (l.city === 'orebro' || l.lat == null || !l.district) continue;
+    const k = `${l.city}|${l.district}`;
+    const m = mid.get(k) || { lat: 0, lon: 0, n: 0 };
+    m.lat += l.lat; m.lon += l.lon; m.n++;
+    mid.set(k, m);
+  }
+  for (const l of listings) {
+    if (l.city === 'orebro') continue;
+    const m = l.district && mid.get(`${l.city}|${l.district}`);
+    if (m) l.zone = zoneFromPoint(m.lat / m.n, m.lon / m.n, false, l.city);
+    else if (l.lat != null) l.zone = zoneFromPoint(l.lat, l.lon, false, l.city);
+    else l.zone = 'Övrigt';
+  }
   saveGeoCache();
 
   // Ids, dedupe (prefer the landlord's own site over marketplaces), first-seen tracking
-  const key = l => `${l.address.toLowerCase().replace(/[^a-z0-9åäö]/g, '')}|${l.rooms || ''}|${l.size ? Math.round(l.size) : ''}`;
+  const key = l => `${l.city}|${l.address.toLowerCase().replace(/[^a-z0-9åäö]/g, '')}|${l.rooms || ''}|${l.size ? Math.round(l.size) : ''}`;
   const groups = new Map();
   for (const l of listings) {
     l.id = hash(`${l.source}|${l.url}|${key(l)}`);
@@ -270,8 +368,8 @@ async function main() {
   fs.writeFileSync(DETAIL_CACHE, JSON.stringify(detailCache));
   const mergedStatus = only.length ? [...prevSources.sources.filter(s => !only.includes(s.id)), ...status] : status;
   // Inga bilder från hyresvärdarna sparas eller visas (även gamla poster rensas).
-  listings = listings.map(({ img, ...l }) => l);
-  fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, city: 'Örebro', count: listings.length, listings }, null, 1));
+  listings = listings.map(({ img, ...l }) => ({ ...l, city: l.city || 'orebro' }));
+  fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, cities: CITIES.map(c => c.id), count: listings.length, listings }, null, 1));
   // New listings this run (for notify.js). Empty on the very first run so nobody gets flooded.
   const fresh = prev.listings.length ? listings.filter(l => l.firstSeen === now).map(l => l.id) : [];
   fs.writeFileSync(path.join(DATA_DIR, 'new.json'), JSON.stringify({ at: now, ids: fresh }));

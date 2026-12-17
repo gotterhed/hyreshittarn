@@ -6,26 +6,36 @@ const CACHE_FILE = path.join(__dirname, 'cache', 'geo.json');
 let cache = {};
 try { cache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8')); } catch { cache = {}; }
 let last = 0;
+const { get: getCity } = require('../site/cities');
 
-// Örebro, Stortorget
-const CENTER = { lat: 59.2741, lon: 15.2066 };
+// Nominatim allows ~1 lookup/second. With many new addresses (e.g. a new city) the rest wait for the next run.
+const MAX_LOOKUPS = +process.env.GEOCODE_MAX || 500;
+let lookups = 0;
 
-async function geocode(address) {
+// Cache keys: Örebro keeps its old keys (plain address), other cities are prefixed with the city id.
+async function geocode(address, cityId = 'orebro') {
   if (!address) return null;
-  const k = address.toLowerCase().trim();
+  const city = getCity(cityId);
+  const k = (city.id === 'orebro' ? '' : `${city.id}|`) + address.toLowerCase().trim();
   if (k in cache) return cache[k];
+  if (process.env.SKIP_GEOCODE || lookups >= MAX_LOOKUPS) return null;
+  lookups++;
   const wait = 1100 - (Date.now() - last);
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
   last = Date.now();
-  const q = new URLSearchParams({ q: `${address}, Örebro kommun, Sverige`, format: 'jsonv2', addressdetails: '1', limit: '1', countrycodes: 'se' });
+  const q = new URLSearchParams({ q: `${address}, ${city.kommun}, Sverige`, format: 'jsonv2', addressdetails: '1', limit: '1', countrycodes: 'se' });
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'Lagenhetsradarn/1.0 (rental listings aggregator for Orebro)' } });
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'Lagenhetsradarn/1.0 (rental listings aggregator, https://lagenhetsradarn.se)' } });
     if (!res.ok) return null; // don't cache transient errors
     const [hit] = await res.json();
     cache[k] = hit ? {
       lat: +(+hit.lat).toFixed(5),
       lon: +(+hit.lon).toFixed(5),
       suburb: hit.address && (hit.address.suburb || hit.address.city_district || hit.address.neighbourhood || hit.address.quarter) || null,
+      ...(city.id === 'orebro' ? {} : {
+        quarter: hit.address && (hit.address.neighbourhood || hit.address.quarter) || null,
+        kommun: hit.address && hit.address.municipality || null,
+      }),
     } : null;
     return cache[k];
   } catch {
@@ -33,12 +43,14 @@ async function geocode(address) {
   }
 }
 
-function zoneFromPoint(lat, lon, noCentre) {
-  const dy = (lat - CENTER.lat) * 111.2;
-  const dx = (lon - CENTER.lon) * 111.2 * Math.cos(CENTER.lat * Math.PI / 180);
+function zoneFromPoint(lat, lon, noCentre, cityId = 'orebro') {
+  const city = getCity(cityId);
+  const [clat, clon] = city.center;
+  const dy = (lat - clat) * 111.2;
+  const dx = (lon - clon) * 111.2 * Math.cos(clat * Math.PI / 180);
   const dist = Math.hypot(dx, dy);
-  if (dist < 1.1 && !noCentre) return 'Centrum';
-  if (dist > 7) return 'Ytterområden';
+  if (dist < city.centreKm && !noCentre) return 'Centrum';
+  if (dist > city.outerKm) return 'Ytterområden';
   const deg = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; // 0 = north
   if (deg >= 315 || deg < 45) return 'Norr';
   if (deg < 135) return 'Öster';

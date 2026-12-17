@@ -1,0 +1,46 @@
+name: Testa källor (utveckling)
+
+# Körs bara på claude/*-grenar eller manuellt. Publicerar inget: skriver bara resultat i loggen.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['scraper/**', 'site/cities.js', '.github/workflows/discover.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'discover eller run'
+        default: discover
+      args:
+        description: 'Städer/källor (tomt = alla)'
+        default: ''
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scraper/package-lock.json
+      - name: Installera beroenden
+        working-directory: scraper
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Kör
+        working-directory: scraper
+        run: |
+          MODE="${{ github.event.inputs.mode }}"; ARGS="${{ github.event.inputs.args }}"
+          if [ -z "$MODE" ] && [ -f dev-test.txt ]; then MODE=$(head -1 dev-test.txt | cut -d' ' -f1); ARGS=$(head -1 dev-test.txt | cut -s -d' ' -f2-); fi
+          echo "mode=$MODE args=$ARGS"
+          if [ "$MODE" = "run" ]; then
+            SKIP_GEOCODE=${SKIP_GEOCODE:-} node run.js $ARGS
+            node -e 'const d=require("../site/data/listings.json");const by={};for(const l of d.listings){const k=l.city+"/"+(l.district||"-")+"/"+l.zone;by[k]=(by[k]||0)+1};console.log(JSON.stringify(by,null,0));for(const l of d.listings.slice(0,400))console.log("L "+JSON.stringify(l))'
+          else
+            node discover/discover.js $ARGS
+          fi

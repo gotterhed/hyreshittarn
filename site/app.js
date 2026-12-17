@@ -14,11 +14,15 @@
   const FAV_KEY = 'hh:favs';
   const SEEN_KEY = 'hh:lastVisit';
   const STATE_KEY = 'hh:filters';
+  const CITY_KEY = 'hh:city';
+  const Cities = window.HHCities;
   const favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]'));
   const lastVisit = +localStorage.getItem(SEEN_KEY) || 0;
 
-  const defaults = () => ({ q: '', types: [], zones: [], districts: [], rooms: [], rentMax: 25000, sizeMin: 0, sizeMax: 150, move: '', landlords: [], onlyNew: false, onlyFav: false, sort: 'new' });
+  const defaults = () => ({ city: localStorage.getItem(CITY_KEY) || Cities.DEFAULT, q: '', types: [], zones: [], districts: [], rooms: [], rentMax: 25000, sizeMin: 0, sizeMax: 150, move: '', landlords: [], onlyNew: false, onlyFav: false, sort: 'new' });
   let S = Object.assign(defaults(), readHash() || JSON.parse(localStorage.getItem(STATE_KEY) || 'null') || {});
+  if (!Cities.byId[S.city]) S.city = Cities.DEFAULT;
+  const inCity = l => (l.city || 'orebro') === S.city;
   let DATA = [];
   let SOURCES = [];
   let view = 'grid';
@@ -86,7 +90,8 @@
     const zc = countBy(c('zones'), l => l.zone);
     $('#zones').innerHTML = ZONES.filter(z => z !== 'Övrigt' || zc[z] || S.zones.includes(z)).map(z => `<button class="zone ${S.zones.includes(z) ? 'on' : ''}" data-k="zones" data-v="${z}" data-z="${z}">${z === 'Ytterområden' ? 'Ytterområden' : z}<small>${zc[z] || 0} st</small></button>`).join('');
     const dc = countBy(c('districts'), l => l.district);
-    const dl = Object.keys(countBy(DATA.filter(l => !S.zones.length || S.zones.includes(l.zone)), l => l.district))
+    const CD = DATA.filter(inCity);
+    const dl = Object.keys(countBy(CD.filter(l => !S.zones.length || S.zones.includes(l.zone)), l => l.district))
       .sort((a, b) => (dc[b] || 0) - (dc[a] || 0) || a.localeCompare(b, 'sv'));
     $('#districts').innerHTML = dl.map(d => `<button class="chip ${S.districts.includes(d) ? 'on' : ''} ${dc[d] ? '' : 'zero'}" data-k="districts" data-v="${esc(d)}">${esc(d)}<span class="n">${dc[d] || 0}</span></button>`).join('') || '<small>Inga stadsdelar ännu</small>';
     $('#districtCount').textContent = S.districts.length ? `(${S.districts.length})` : '';
@@ -94,12 +99,14 @@
     $('#rooms').innerHTML = ROOMS.map(r => `<button class="chip ${S.rooms.includes(r) ? 'on' : ''}" data-k="rooms" data-v="${r}">${r}<span class="n">${rc[r] || 0}</span></button>`).join('');
     $('#moveIn').innerHTML = MOVE.map(m => `<button class="chip ${S.move === m.v ? 'on' : ''}" data-k="move" data-v="${m.v}">${m.t}</button>`).join('');
     const lc = countBy(c('landlords'), l => l.landlord);
-    const ll = Object.keys(countBy(DATA, l => l.landlord)).sort((a, b) => (lc[b] || 0) - (lc[a] || 0) || a.localeCompare(b, 'sv'));
+    const ll = Object.keys(countBy(CD, l => l.landlord)).sort((a, b) => (lc[b] || 0) - (lc[a] || 0) || a.localeCompare(b, 'sv'));
     $('#landlords').innerHTML = ll.map(n => `<label><input type="checkbox" data-k="landlords" data-v="${esc(n)}" ${S.landlords.includes(n) ? 'checked' : ''}>${esc(n)}<span class="n">${lc[n] || 0}</span></label>`).join('');
     $('#rent').value = S.rentMax;
     $('#rentOut').textContent = S.rentMax >= 25000 ? 'Ingen gräns' : `${fmt(S.rentMax)} kr`;
     $('#sizeMin').value = S.sizeMin; $('#sizeMax').value = S.sizeMax;
     $('#sizeOut').textContent = `${S.sizeMin}–${S.sizeMax >= 150 ? '150+' : S.sizeMax} m²`;
+    $('#citySel').value = S.city;
+    document.querySelectorAll('.cityName').forEach(e => { e.textContent = Cities.get(S.city).name; });
     $('#q').value = S.q; $('#sort').value = S.sort; $('#onlyNew').checked = S.onlyNew; $('#onlyFav').checked = S.onlyFav;
   }
 
@@ -159,7 +166,7 @@
   function renderMap(list) {
     if (!window.L) return setTimeout(() => renderMap(list), 300);
     if (!map) {
-      map = L.map('map', { scrollWheelZoom: true }).setView([59.2741, 15.2066], 12);
+      map = L.map('map', { scrollWheelZoom: true }).setView(Cities.get(S.city).center, 12);
       L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' }).addTo(map);
       layer = L.layerGroup().addTo(map);
     }
@@ -171,12 +178,17 @@
       const icon = L.divIcon({ className: '', html: `<div class="pin ${isNew(l) ? 'new' : ''}">${l.rent ? Math.round(l.rent / 100) / 10 + 'k' : '?'}</div>`, iconSize: null });
       L.marker([l.lat, l.lon], { icon }).addTo(layer).bindPopup(`<b>${esc(l.address)}</b><br>${l.rooms ?? '?'} rum · ${l.size ?? '?'} m² · ${l.rent ? fmt(l.rent) + ' kr' : ''}<br>${esc(l.landlord)}<br><a href="${esc(l.url)}" target="_blank" rel="noopener">Anmäl intresse ↗</a>`);
     }
-    setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 }); }, 50);
+    setTimeout(() => { map.invalidateSize(); if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 }); else map.setView(Cities.get(S.city).center, 12); }, 50);
   }
 
+  // Sources of the chosen city. Sources covering many towns (city '*') count only their homes in this city.
+  const citySources = () => SOURCES
+    .map(s => (s.city === '*' ? { ...s, count: (s.perCity || {})[S.city] || 0 } : s))
+    .filter(s => (s.city || 'orebro') === S.city || (s.city === '*' && s.count));
   function renderSources() {
-    $('#srcCount').textContent = SOURCES.length;
-    $('#sources').innerHTML = SOURCES.slice().sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(s =>
+    const src = citySources();
+    $('#srcCount').textContent = src.length;
+    $('#sources').innerHTML = src.slice().sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(s =>
       `<li><a href="${esc(s.site || s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> – ${s.ok ? `${s.count} st` : `<span class="err">kunde inte läsas senast</span>`}</li>`).join('');
   }
 
@@ -186,7 +198,8 @@
       return;
     }
     const next = Math.max(0, 15 - Math.round((Date.now() - Date.parse(updatedAt)) / 6e4) % 15);
-    $('#liveText').textContent = `Uppdaterad ${ago(updatedAt)} · ${DATA.length} bostäder från ${SOURCES.filter(s => s.ok && s.count).length || '–'} hyresvärdar`;
+    const src = citySources();
+    $('#liveText').textContent = `Uppdaterad ${ago(updatedAt)} · ${DATA.filter(inCity).length} bostäder från ${src.filter(s => s.ok && s.count).length || '–'} hyresvärdar`;
     $('#live').title = `Senast hämtat ${new Date(updatedAt).toLocaleString('sv-SE')}. Nästa hämtning om ca ${next} min.`;
   }
 
@@ -239,7 +252,20 @@
   $('#sort').addEventListener('change', e => { S.sort = e.target.value; render(); });
   $('#onlyNew').addEventListener('change', e => { S.onlyNew = e.target.checked; render(); });
   $('#onlyFav').addEventListener('change', e => { S.onlyFav = e.target.checked; render(); });
-  $('#reset').addEventListener('click', () => { S = defaults(); render(); });
+  $('#reset').addEventListener('click', () => { S = Object.assign(defaults(), { city: S.city }); render(); });
+  // Byt stad: områden, stadsdelar och hyresvärdar hör till staden, så de nollställs.
+  const citySel = $('#citySel');
+  citySel.innerHTML = Cities.CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  function setCity(id, fromUser) {
+    if (!Cities.byId[id] || id === S.city) return;
+    S = Object.assign(S, { city: id, zones: [], districts: [], landlords: [], q: '' });
+    if (fromUser) localStorage.setItem(CITY_KEY, id);
+    if (map) map.setView(Cities.get(id).center, 12);
+    renderSources();
+    if (lastUpdated) updateLive(lastUpdated);
+    render();
+  }
+  citySel.addEventListener('change', e => setCity(e.target.value, true));
   const drawer = open => { $('#filters').classList.toggle('open', open); $('#scrim').hidden = !open; };
   $('#openFilters').addEventListener('click', () => drawer(true));
   $('#closeFilters').addEventListener('click', () => drawer(false));
@@ -250,7 +276,12 @@
   // Used by account.js (bevakningar)
   window.HH = {
     getFilters: () => { const { sort, onlyFav, onlyNew, ...f } = S; return JSON.parse(JSON.stringify(f)); },
-    applyFilters: f => { S = Object.assign(defaults(), f, { sort: S.sort }); render(); scrollTo({ top: 0, behavior: 'smooth' }); },
+    applyFilters: f => { S = Object.assign(defaults(), { city: Cities.DEFAULT }, f, { sort: S.sort }); renderSources(); render(); scrollTo({ top: 0, behavior: 'smooth' }); },
+    // account.js: the user's home city from signup, used until the user picks another city here.
+    setHomeCity: id => { if (!localStorage.getItem(CITY_KEY) && !readHash()) setCity(id, false); },
+    getCity: () => S.city,
+    // "Mitt konto": the user picked a new home city.
+    setCity: id => { localStorage.setItem(CITY_KEY, id); setCity(id, true); },
     countMatches: f => DATA.filter(l => HHFilter.matches(l, f)).length,
   };
 
@@ -260,7 +291,9 @@
   const CFG = window.HH_CONFIG || {};
   const LOCKED = !SNAPSHOT && !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
   let firstData = true;
+  let lastUpdated = null;
   function setData(d) {
+    lastUpdated = d.updatedAt;
     DATA = d.listings || [];
     BASE = DATA.length ? Math.min(...DATA.map(l => Date.parse(l.firstSeen))) : 0;
     SOURCES = d.sources || SOURCES;

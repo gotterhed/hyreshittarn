@@ -6,23 +6,27 @@ const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, maj: 5, may: 5, jun: 6, jul: 7,
 
 const num = s => parseFloat(String(s).replace(/[\s\u00a0]/g, '').replace(',', '.'));
 
+// Try each pattern in turn and take the first plausible value (a label like "Storlek: 1 rum, 24 m2" must not stop the search).
+function firstValid(t, res, ok) {
+  for (const re of res) {
+    const m = t.match(re);
+    if (m) { const v = num(m[1]); if (ok(v)) return v; }
+  }
+  return null;
+}
+
 function parseRooms(t) {
-  let m = t.match(/rum\s*:\s*(\d+(?:[.,]5)?)/i)
-    || t.match(/antal rum\s*:?\s*(\d+(?:[.,]5)?)/i)
-    || t.match(/(\d+(?:[.,]5)?)\s*(?:r\.?\s?o\.?\s?k\.?v?|rok|rkv|rk\b|r&k|rum)/i);
-  if (m) { const r = num(m[1]); if (r > 0 && r <= 10) return r; }
-  m = t.match(/\b(ett|en|två|tre|fyra|fem|sex)\s+rum/i);
+  const r = firstValid(t, [/rum\s*:\s*(\d+(?:[.,]5)?)/i, /antal rum\s*:?\s*(\d+(?:[.,]5)?)/i, /(\d+(?:[.,]5)?)\s*(?:r\.?\s?o\.?\s?k\.?v?|rok|rkv|rk\b|r&k|rum)/i], v => v > 0 && v <= 10);
+  if (r != null) return r;
+  let m = t.match(/\b(ett|en|två|tre|fyra|fem|sex)\s+rum/i);
   if (m) return WORDNUM[m[1].toLowerCase()];
   if (/studentrum|korridorrum|endast rum|1\s*rkv/i.test(t)) return 1;
   return null;
 }
 
 function parseSize(t) {
-  let m = t.match(/(?:storlek|boarea|yta|area)\s*:?\s*(\d+(?:[.,]\d+)?)/i)
-    || t.match(/(\d+(?:[.,]\d+)?)\s*(?:m2|m²|kvm|m\s2\b|sqm)/i)
-    || t.match(/storlek\s*\n?\s*(\d+(?:[.,]\d+)?)/i);
-  if (m) { const s = num(m[1]); if (s >= 8 && s <= 400) return Math.round(s * 10) / 10; }
-  return null;
+  const s = firstValid(t, [/(?:storlek|boarea|yta|area)\s*:?\s*(\d+(?:[.,]\d+)?)/i, /(\d+(?:[.,]\d+)?)\s*(?:m2|m²|kvm|m\s2\b|sqm)/i, /storlek\s*\n?\s*(\d+(?:[.,]\d+)?)/i], v => v >= 8 && v <= 400);
+  return s == null ? null : Math.round(s * 10) / 10;
 }
 
 function parseRent(t) {
@@ -103,12 +107,14 @@ function parseCard(card, source, extra = {}) {
   const address = hint || parseAddress(card.title, card.text) || parseAddress(extra.pageTitle || '', '') || extra.pageTitle || null;
   if (!address) return null;
 
-  const town = otherTown(head + '\n' + (extra.pageTitle || ''));
+  const city = source.city || 'orebro';
+  const town = otherTown(head + '\n' + (extra.pageTitle || ''), city);
   if (town) return null;
-  const district = findDistrict(head) || findDistrict(extra.detailText || '');
+  const district = findDistrict(head, city) || findDistrict(extra.detailText || '', city);
 
   return {
     source: source.id,
+    city,
     landlord: extra.landlord || source.name,
     address,
     district: district ? titleCase(district.n) : null,

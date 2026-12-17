@@ -28,22 +28,23 @@
   // ---------- views ----------
   const CONSENT_VERSION = '2026-12-17';
   const minPw = 10;
-  // Orter: Örebro först. Lägg till fler här när skrapan stödjer dem (soon: true visar dem som "kommer snart").
-  const CITIES = [{ id: 'orebro', name: 'Örebro' }, { id: 'fler', name: 'Fler orter', soon: true }];
+  // Orterna kommer från cities.js (samma lista som skrapan använder).
+  const CITIES = window.HHCities.CITIES;
+  const cityList = CITIES.map(c => c.name).slice(0, -1).join(', ') + ' och ' + CITIES[CITIES.length - 1].name;
   const PITCH = `
     <section class="pitch" tabindex="-1" autofocus>
       <span class="pitch-kicker">📡 Gratis bostadsbevakning</span>
       <h1>Alla lediga hyresrätter. <em>En radar.</em></h1>
-      <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar 30+ hyresvärdar åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
+      <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar 80+ hyresvärdar i sex städer åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
       <ul class="pitch-list">
-        <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>30+ hyresvärdar i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>
+        <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>Alla hyresvärdar i din stad i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>
         <li><b>⚡ Uppdateras var 15:e minut</b><span>Radarn sveper hela dygnet, så du ser nya lägenheter innan de hunnit få hundratals anmälningar.</span></li>
         <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig så fort en ny lägenhet matchar.</span></li>
         <li><b>🗺️ Filter och karta</b><span>Sök på stadsdel, gata eller hyresvärd och se allt på kartan.</span></li>
         <li><b>👉 Direkt till intresseanmälan</b><span>Varje annons länkar rakt till hyresvärdens egen sida, där du anmäler intresse.</span></li>
       </ul>
       <a class="pitch-cta" href="#authForm" onclick="event.preventDefault();document.getElementById('authEmail').focus()">Kom igång gratis ↓</a>
-      <p class="pitch-city">📍 Just nu i <b>Örebro</b>. Fler orter är på väg, och du väljer din ort när du skapar konto.</p>
+      <p class="pitch-city">📍 Finns i <b>${cityList}</b>. Du väljer din stad när du skapar konto och kan byta när du vill.</p>
     </section>`;
 
   function showLogin(reason, mode = 'login') {
@@ -56,7 +57,7 @@
         <input type="password" id="authPw" required minlength="${signup ? minPw : 1}" placeholder="${signup ? `Lösenord (minst ${minPw} tecken)` : 'Lösenord'}" autocomplete="${signup ? 'new-password' : 'current-password'}" aria-label="Lösenord" style="margin-top:10px">
         ${signup ? `<label class="city-field">Din ort
           <select id="authCity" aria-label="Välj ort">
-            ${CITIES.map(c => `<option value="${c.id}"${c.id === 'orebro' ? ' selected' : ''}${c.soon ? ' disabled' : ''}>${c.name}${c.soon ? ' (kommer snart)' : ''}</option>`).join('')}
+            ${CITIES.map(c => `<option value="${c.id}"${c.id === HH.getCity() ? ' selected' : ''}>${c.name}</option>`).join('')}
           </select></label>` : ''}
         ${signup ? `<label class="consent"><input type="checkbox" id="authConsent" required>
           <span>Jag har läst <a href="integritet.html" target="_blank">integritetspolicyn</a> och godkänner att Lägenhetsradarn sparar min mejladress och mina bevakningar för att kunna skicka mejl om nya bostäder. Jag kan när som helst radera mitt konto.</span></label>` : ''}
@@ -158,8 +159,17 @@
 
   function showWatches() {
     body.innerHTML = `
-      <h2>Mina bevakningar</h2>
-      <p>Inloggad som <b>${esc(user.email)}</b>. Du får mejl när nya bostäder matchar en aktiv bevakning.</p>
+      <h2>Mitt konto</h2>
+      <p>Inloggad som <b>${esc(user.email)}</b>.</p>
+      <div class="account-city">
+        <label class="city-field">Min stad
+          <select id="myCity" aria-label="Min stad">
+            ${CITIES.map(c => `<option value="${c.id}"${c.id === myCity() ? ' selected' : ''}>${c.name}</option>`).join('')}
+          </select></label>
+        <button class="primary" id="saveCity">Spara stad</button>
+      </div>
+      <h3 style="margin-top:22px">Mina bevakningar</h3>
+      <p>Du får mejl när nya bostäder matchar en aktiv bevakning.</p>
       <div id="watchList">${searches.length ? searches.map(w => `
         <div class="watch ${w.active ? '' : 'off'}">
           <div class="wtxt"><b>${esc(w.name)}</b><small>${HH.countMatches(w.filters)} lediga just nu · ${w.active ? 'mejl på' : 'pausad'}</small></div>
@@ -169,6 +179,20 @@
         </div>`).join('') : '<p>Inga bevakningar än. Ställ in filtren och tryck på ”🔔 Bevaka sökningen”.</p>'}</div>
       <p style="margin-top:18px"><button class="link-btn" id="logout">Logga ut</button> · <button class="link-btn" id="deleteAcc">Radera konto</button> · <a href="integritet.html" class="link-btn">Integritetspolicy</a></p>`;
     open();
+  }
+
+  const myCity = () => (user && user.user_metadata && user.user_metadata.city) || HH.getCity();
+  async function saveCity() {
+    const city = $('#myCity').value;
+    const btn = $('#saveCity');
+    btn.disabled = true;
+    const { data, error } = await sb.auth.updateUser({ data: { city } });
+    btn.disabled = false;
+    if (error) return toast('Kunde inte spara staden just nu. Försök igen.');
+    if (data && data.user) user = data.user;
+    HH.setCity(city);
+    toast(`Din stad är nu ${CITIES.find(c => c.id === city).name}`);
+    showWatches();
   }
 
   function showSave() {
@@ -198,7 +222,7 @@
 
   // ---------- lock: listings only for logged-in users ----------
   let locked = false, feedTimer = null;
-  const GATE = 'Lägenhetsradarn är gratis. Skapa ett konto eller logga in för att se alla lediga hyresrätter i Örebro och få mejl när nya dyker upp.';
+  const GATE = 'Lägenhetsradarn är gratis. Skapa ett konto eller logga in för att se alla lediga hyresrätter i din stad och få mejl när nya dyker upp.';
   function lock() {
     locked = true;
     document.body.classList.add('locked');
@@ -213,6 +237,7 @@
     document.body.classList.remove('locked');
     localStorage.setItem('hh:hasAccount', '1');
     if (wasLocked && dlg.open && $('#authForm')) dlg.close();
+    if (user && user.user_metadata && user.user_metadata.city) HH.setHomeCity(user.user_metadata.city);
     await loadFeed();
     clearInterval(feedTimer);
     feedTimer = setInterval(loadFeed, 5 * 60 * 1000);
@@ -228,7 +253,7 @@
       const { data } = await sb.from('saved_searches').select('*').order('created_at', { ascending: false });
       searches = data || [];
     }
-    $('#accountLabel').textContent = user ? `Mina bevakningar${searches.length ? ` (${searches.length})` : ''}` : 'Logga in';
+    $('#accountLabel').textContent = user ? 'Mitt konto' : 'Logga in';
   }
 
   // ---------- events ----------
@@ -239,6 +264,7 @@
     if (!t) return;
     if (t.id === 'logout') { dlg.close(); await sb.auth.signOut(); toast('Du är utloggad'); return; }
     if (t.id === 'deleteAcc') return showDelete();
+    if (t.id === 'saveCity') return saveCity();
     if (t.dataset.mode) return t.dataset.mode === 'reset' ? showReset() : showLogin(null, t.dataset.mode);
     const w = searches.find(x => x.id === (t.dataset.show || t.dataset.toggle || t.dataset.del));
     if (!w) return;

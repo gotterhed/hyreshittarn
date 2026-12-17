@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin – Lägenhetsradarn</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <style>
+    :root { --bg:#f7f4ef; --card:#fff; --ink:#1a1530; --muted:#6d6880; --line:#ebe6de; --violet:#7b5cff; --violet-2:#b9a8ff; --pink:#ff3d7f; --lime:#c8f560; --head:'Bricolage Grotesque','Inter',system-ui,sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 'Inter', system-ui, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    header { display: flex; align-items: center; gap: 14px; padding: 14px 28px; border-bottom: 1px solid var(--line); background: rgba(247,244,239,.9); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); }
+    header a.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 800 22px/1 var(--head); letter-spacing: -.02em; }
+    header a.brand span span { color: var(--pink); }
+    .pill { padding: 5px 11px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 12px; }
+    header .sp { flex: 1; }
+    header .meta { color: var(--muted); font-size: 13px; }
+    button, .btn { font: inherit; border: 0; border-radius: 12px; padding: 9px 14px; background: var(--ink); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; }
+    button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 28px 60px; }
+    h1 { font: 800 32px/1.1 var(--head); letter-spacing: -.02em; margin: 4px 0 18px; }
+    h2 { font: 800 18px/1.2 var(--head); margin: 0 0 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; }
+    .kpi .v { font: 800 32px/1 var(--head); letter-spacing: -.02em; }
+    .kpi .l { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .kpi .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; min-width: 0; }
+    .panel .sub { color: var(--muted); font-size: 13px; margin: -8px 0 12px; }
+    .bars { display: flex; align-items: flex-end; gap: 2px; height: 150px; border-bottom: 1px solid var(--line); position: relative; }
+    .bars .b { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+    .bars .b i { display: block; width: 100%; background: var(--violet); border-radius: 4px 4px 0 0; min-height: 0; }
+    .bars .b:hover i { background: var(--ink); }
+    .bars .b.zero i { height: 0 !important; }
+    .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 5px; }
+    .peak { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; padding: 6px 9px; border-radius: 8px; z-index: 20; white-space: nowrap; }
+    .hbar { display: grid; grid-template-columns: minmax(90px, 40%) 1fr 44px; gap: 10px; align-items: center; margin: 7px 0; font-size: 14px; }
+    .hbar .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hbar .track { height: 10px; border-radius: 5px; background: #f1edf9; }
+    .hbar .fill { height: 100%; border-radius: 5px; background: var(--violet); }
+    .hbar .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; user-select: none; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .tbl-wrap { overflow-x: auto; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef9d8; color: #3d5a00; }
+    .tag.no { background: #fff1e6; color: #8a3b00; }
+    .row-head { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .row-head h2 { margin: 0; flex: 1; }
+    input[type=search], input[type=email], input[type=password] { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); min-width: 220px; background: #fff; }
+    .center { max-width: 420px; margin: 10vh auto; background: #fff; border-radius: 24px; padding: 28px; border: 1px solid var(--line); }
+    .center p { color: var(--muted); }
+    .center input { width: 100%; margin-bottom: 10px; }
+    .err { color: #b3261e; font-size: 14px; }
+    .note { color: var(--muted); font-size: 13px; margin-top: 24px; }
+    @media (max-width: 640px) { header, main { padding-left: 16px; padding-right: 16px; } .grid { grid-template-columns: 1fr; } header .meta { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img src="logo.svg" alt="" width="34" height="34"><span>Lägenhets<span>radarn</span></span></a>
+    <span class="pill">Admin</span>
+    <span class="sp"></span>
+    <span class="meta" id="meta"></span>
+    <button class="ghost" id="reload" hidden>↻ Uppdatera</button>
+    <button class="ghost" id="logout" hidden>Logga ut</button>
+  </header>
+  <div id="app"><p style="text-align:center;margin-top:20vh;color:#6d6880">Laddar…</p></div>
+  <div class="tip" id="tip" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="vendor/supabase/supabase.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

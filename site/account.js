@@ -38,7 +38,7 @@
       <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar 80+ hyresvärdar i sex städer åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
       <ul class="pitch-list">
         <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>Alla hyresvärdar i din stad i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>
-        <li><b>⚡ Uppdateras var 15:e minut</b><span>Radarn sveper hela dygnet, så du ser nya lägenheter innan de hunnit få hundratals anmälningar.</span></li>
+        <li><b>⚡ Uppdateras varje timme</b><span>Radarn sveper hela dygnet, så du ser nya lägenheter innan de hunnit få hundratals anmälningar.</span></li>
         <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig så fort en ny lägenhet matchar.</span></li>
         <li><b>🗺️ Filter och karta</b><span>Sök på stadsdel, gata eller hyresvärd och se allt på kartan.</span></li>
         <li><b>👉 Direkt till intresseanmälan</b><span>Varje annons länkar rakt till hyresvärdens egen sida, där du anmäler intresse.</span></li>
@@ -200,7 +200,7 @@
     const name = HHFilter.describe(f);
     body.innerHTML = `
       <h2>Bevaka sökningen 🔔</h2>
-      <p>Du får ett mejl så fort en ny bostad som matchar dyker upp (vi kollar var 15:e minut). ${HH.countMatches(f)} bostäder matchar just nu.</p>
+      <p>Du får ett mejl så fort en ny bostad som matchar dyker upp (vi kollar varje timme). ${HH.countMatches(f)} bostäder matchar just nu.</p>
       <form id="saveForm">
         <input type="text" id="saveName" maxlength="80" value="${esc(name)}" aria-label="Namn på bevakningen">
         <button class="primary">Spara bevakning</button>

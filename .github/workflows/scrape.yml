@@ -1,20 +1,22 @@
 name: Hämta annonser och publicera
 
 on:
+  # Huvudklockan är jobbet "nasta-timme" längst ner: varje körning startar nästa vid nästa hela timme.
+  # GitHubs schema är opålitligt (kör ibland bara var 3:e–6:e timme) och finns kvar som reserv
+  # om kedjan skulle brytas.
   schedule:
-    - cron: '*/15 * * * *'   # var 15:e minut (GitHub kan fördröja körningar några minuter)
+    - cron: '30 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-
-concurrency:
-  group: scrape
-  cancel-in-progress: false
 
 jobs:
   scrape:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency:
+      group: scrape
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
@@ -129,3 +131,29 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # Startar nästa hämtning vid nästa hela timme (workflow_dispatch med GITHUB_TOKEN är tillåtet).
+  # Om flera körningar väntar samtidigt startar bara den första; de andra ser att en ny redan startats.
+  nasta-timme:
+    needs: [scrape, deploy]
+    if: always() && needs.scrape.result != 'cancelled' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Vänta till nästa hela timme och starta nästa hämtning
+        run: |
+          now=$(date +%s)
+          wait=$(( 3600 - now % 3600 + ${{ github.run_number }} % 50 ))
+          echo "Väntar $wait s (till $(date -u -d @$((now + wait)) +%H:%M:%S) UTC)"
+          sleep $wait
+          since=$(date -u -d '-30 minutes' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh api "repos/$REPO/actions/workflows/scrape.yml/runs?event=workflow_dispatch&per_page=10" \
+            --jq "[.workflow_runs[] | select(.created_at > \"$since\")] | length")
+          if [ "$recent" -gt 0 ]; then echo "En annan körning har redan startat nästa hämtning."; exit 0; fi
+          gh workflow run scrape.yml --ref main -R "$REPO"
+          echo "Startade nästa hämtning."

@@ -69,6 +69,8 @@ module.exports = [
   { city: 'linkoping', id: 'linghembostad', name: 'Linghem Bostad', site: 'https://linghembostad.se', type: 'generic', url: 'https://linghembostad.se/manstorps-angar/' },
   { city: 'linkoping', id: 'refastigheter', name: 'RE Fastigheter', site: 'https://www.re-fastigheter.se', type: 'generic', url: 'https://www.re-fastigheter.se/sok-bostad/intresseanmalan-bostad' },
   { city: 'linkoping', id: 'lindstrands', name: 'Lindstrands Bygg', site: 'https://lindstrandsbygg.se', type: 'generic', url: 'https://lindstrandsbygg.se/objekt/', linkPattern: 'ledig-lagenhet', detail: true },
+  { city: 'linkoping', id: 'pionero', name: 'Pionero Fastigheter', site: 'https://www.pionero.se', type: 'realportal', url: 'https://pionero.realportal.nu/common/portal.php?menuid=109&pageid=117' },
+  { city: 'linkoping', id: 'wagell', name: 'Wagell Förvaltning', site: 'https://wagellforvaltning.se', type: 'generic', url: 'https://wagellforvaltning.se/objektkategorier/bostader/', linkPattern: '/objekt/[a-z0-9-]+/?$', detail: true },
   { city: 'linkoping', id: 'fastgruppen', name: 'Fastgruppen', site: 'https://www.fastgruppen.se', type: 'generic', url: 'https://www.fastgruppen.se/', multiCity: true },
   { city: 'linkoping', id: 'willhem-lkpg', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/Linkoping/', multiCity: true, scroll: true, loadMore: true },
   { city: 'linkoping', id: 'heimstaden-lkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('linköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },

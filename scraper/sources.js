@@ -30,6 +30,8 @@ module.exports = [
 
   // Privata – Realportal
   { id: 'husherren', name: 'Husherren', site: 'https://www.husherren.se', type: 'realportal', url: 'https://husherren.realportal.nu/common/portal.php?menuid=109&pageid=117' },
+  { id: 'gortz', name: 'Görtz Fastigheter', site: 'https://gortzfastigheter.se', type: 'generic', url: 'https://gortzfastigheter.se/hyresledigt/' },
+  { id: 'kornboden', name: 'Kornboden Fastigheter', site: 'https://www.kornbodenfastigheter.se', type: 'generic', url: 'https://www.kornbodenfastigheter.se/lediga-lgh-orebro', linkPattern: '/lediga-lgh-orebro/(?!category)[^/]+$', detail: true },
   { id: 'sjoborgs', name: 'Sjöborgs Fastigheter', site: 'https://www.sjoborgsfastigheter.se', type: 'realportal', url: 'https://farao.realportal.nu/common/portal.php?menuid=109&pageid=117', multiCity: true },
 
   // Privata – egna webbplatser

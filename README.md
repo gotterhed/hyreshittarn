@@ -7,7 +7,7 @@ till hyresvärdens egen intresseanmälan.
 ## Så funkar det
 
 ```
-GitHub Actions (var 15:e min)
+GitHub Actions (varje timme)
   └─ scraper/run.js  ── Playwright öppnar varje källa i sources.js
        ├─ momentum    ÖBO, Asplunds, FinFast, Botrygg, Melins, Ragnarssons, Söderberg
        ├─ realportal  Husherren, Sjöborgs

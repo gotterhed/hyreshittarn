@@ -47,6 +47,9 @@ function parseDate(t) {
   if (/omgående|ledig nu|snarast|direkt/i.test(t)) return 'Omgående';
   let m = t.match(/(20\d{2})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  // Bara år och månad, t.ex. "2027-04" (Görtz): räknas som den 1:a i månaden
+  m = t.match(/(?<![\d-])(20\d{2})-(0[1-9]|1[0-2])(?![\d-])/);
+  if (m) return `${m[1]}-${m[2]}-01`;
   m = t.match(/(\d{1,2})\s+(jan|feb|mar|apr|maj|jun|jul|aug|sep|okt|nov|dec)[a-zé.]*,?\s*[–-]?\s*(20\d{2})/i);
   if (m) return `${m[3]}-${String(MONTHS[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   m = t.match(/(?:ledig|tillträde|inflytt)[^\n\d]{0,15}(\d{1,2})\/(\d{1,2})(?:[-\s/](20\d{2}|\d{2}))?/i);

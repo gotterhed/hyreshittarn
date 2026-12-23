@@ -43,7 +43,7 @@
         <li><b>🗺️ Filter och karta</b><span>Sök på stadsdel, gata eller hyresvärd och se allt på kartan.</span></li>
         <li><b>👉 Direkt till intresseanmälan</b><span>Varje annons länkar rakt till hyresvärdens egen sida, där du anmäler intresse.</span></li>
       </ul>
-      <a class="pitch-cta" href="#authForm" onclick="event.preventDefault();document.getElementById('authEmail').focus()">Kom igång gratis ↓</a>
+      <a class="pitch-cta" href="#authForm">Kom igång gratis ↓</a>
       <p class="pitch-city">📍 Finns i <b>${cityList}</b>. Du väljer din stad när du skapar konto och kan byta när du vill.</p>
     </section>`;
 
@@ -258,6 +258,7 @@
 
   // ---------- events ----------
   dlg.addEventListener('cancel', e => { if (locked) e.preventDefault(); });
+  dlg.addEventListener('click', e => { if (e.target.closest('.pitch-cta')) { e.preventDefault(); const f = $('#authEmail'); if (f) f.focus(); } });
   dlg.addEventListener('click', async e => {
     if (e.target === dlg || e.target.closest('[data-close]')) return close();
     const t = e.target.closest('button');

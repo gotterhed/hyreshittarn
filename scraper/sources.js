@@ -6,6 +6,7 @@
 // Generic options:
 //   cardSelector – CSS selector for cards (skips auto-detection)
 //   linkPattern  – regex for listing links when the list only shows titles
+//   cityStrict   – drop listings whose address isn't found in the city's kommun (cards without town)
 //   follow       – CSS selector for links to sub pages (e.g. one page per property) that hold the cards
 //   clickText    – text of a button/link to click before extracting (tabs, "visa lediga")
 //   detail       – open each new listing's own page to fill in missing fields (cached between runs)
@@ -162,7 +163,7 @@ module.exports = [
   { city: '*', id: 'cafastigheter', name: 'CA Fastigheter', site: 'https://cafastigheter.se', type: 'generic', url: 'https://minasidor.cafastigheter.se/ledigt/lagenhet', loadMore: true },
   { city: '*', id: 'nivika', name: 'Nivika', site: 'https://nivika.se', type: 'generic', url: 'https://minasidor.nivika.se/ledigt/lagenhet', loadMore: true },
   { city: '*', id: 'lffastighet', name: 'Länsförsäkringar Fastigheter', site: 'https://www.lffastighet.se', type: 'generic', url: 'https://www.lffastighet.se/ledigt/lagenhet', loadMore: true },
-  { city: 'goteborg', id: 'kjellberg', name: 'Ivar Kjellberg Fastigheter', site: 'https://www.kjellberg.se', type: 'generic', url: 'https://bostad.kjellberg.se/ledigt/lagenhet', loadMore: true },
+  { city: 'goteborg', id: 'kjellberg', name: 'Ivar Kjellberg Fastigheter', site: 'https://www.kjellberg.se', type: 'generic', url: 'https://bostad.kjellberg.se/ledigt/lagenhet', loadMore: true, cityStrict: true },
   { city: '*', id: 'hokerum', name: 'Hökerum Fastigheter', site: 'https://www.hokerumfastigheter.se', type: 'generic', url: 'https://www.hokerumfastigheter.se/hyr-lagenhet' },
   { city: '*', id: 'bygginvest', name: 'Jönköpings Bygginvest', site: 'https://bygginvest.eu', type: 'generic', url: 'https://bostad.bygginvest.eu/', loadMore: true },
   { city: '*', id: 'svenskahus', name: 'Svenska Hus', site: 'https://www.svenskahus.se', type: 'generic', url: 'https://www.svenskahus.se/bostader/lediga-bostader', scroll: true, loadMore: true },

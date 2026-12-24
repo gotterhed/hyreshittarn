@@ -10,6 +10,7 @@ const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./pa
 const { findDistrict, detectCity } = require('./areas');
 const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor, notFound } = require('./geo');
 const { CITIES } = require('../site/cities');
+const { addStreetPhotos } = require('./streetview');
 
 // OSM district names: "Innerstaden" etc. Drop administrative suffixes so the filter chips stay short.
 const cleanDistrict = s => s ? s.replace(/\s+(stadsdel|stadsdelsområde|distrikt|församling)$/i, '').trim() : null;
@@ -378,6 +379,8 @@ async function main() {
   const mergedStatus = only.length ? [...prevSources.sources.filter(s => !only.includes(s.id)), ...status] : status;
   // Inga bilder från hyresvärdarna sparas eller visas (även gamla poster rensas).
   listings = listings.map(({ img, ...l }) => ({ ...l, city: l.city || 'orebro' }));
+  // Egna gatubilder från Mapillary (CC BY-SA) utifrån adressens koordinater.
+  await addStreetPhotos(listings);
   fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, cities: CITIES.map(c => c.id), count: listings.length, listings }, null, 1));
   // New listings this run (for notify.js). Empty on the very first run so nobody gets flooded.
   const fresh = prev.listings.length ? listings.filter(l => l.firstSeen === now).map(l => l.id) : [];

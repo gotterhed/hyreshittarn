@@ -116,6 +116,15 @@
     return `<div class="ph" style="background:linear-gradient(135deg,${a},${b})"><span>${EMOJI[h % EMOJI.length]}</span></div>`;
   }
 
+  // Gatubild från Mapillary (CC BY-SA 4.0), sparad på vår egen sajt. Saknas den visas ikonen.
+  function photo(l) {
+    const p = l.photo;
+    if (!p || !/^streetview\/[\w-]+\.jpg$/.test(p.src)) return '';
+    const by = p.by ? esc(p.by) : 'okänd';
+    return `<img src="${p.src}" alt="Gatubild vid ${esc(l.address)}" loading="lazy" decoding="async" onerror="this.parentNode.querySelector('.credit')?.remove();this.remove()">
+        <span class="credit" role="link" tabindex="0" data-href="${esc(p.url)}" title="Gatubild från Mapillary${p.date ? ', tagen ' + esc(p.date) : ''}. Licens CC BY-SA 4.0. Bilden kan visa grannhuset.">📷 ${by} · Mapillary · CC BY-SA</span>`;
+  }
+
   function card(l, i) {
     const badges = [];
     if (isNew(l)) badges.push('<span class="badge new">✨ Ny</span>');
@@ -124,7 +133,7 @@
     const facts = [l.rooms != null && `${String(l.rooms).replace('.', ',')} rum`, l.size != null && `${String(l.size).replace('.', ',')} m²`, niceDate(l.availableFrom) && `📅 ${niceDate(l.availableFrom)}`].filter(Boolean);
     const where = [l.district, l.zone !== 'Övrigt' && l.district !== l.zone ? l.zone : null].filter(Boolean).join(' · ');
     return `<a class="card" href="${esc(l.url)}" target="_blank" rel="noopener" style="animation-delay:${Math.min(i, 12) * 35}ms">
-      <div class="media">${placeholder(l)}
+      <div class="media">${placeholder(l)}${photo(l)}
         <div class="badges">${badges.join('')}</div>
         <button class="fav ${favs.has(l.id) ? 'on' : ''}" data-fav="${l.id}" aria-label="Spara">${favs.has(l.id) ? '♥' : '♡'}</button>
       </div>
@@ -205,6 +214,12 @@
 
   // ---------- events ----------
   document.addEventListener('click', e => {
+    const credit = e.target.closest('.credit[data-href]');
+    if (credit) {
+      e.preventDefault(); e.stopPropagation();
+      window.open(credit.dataset.href, '_blank', 'noopener');
+      return;
+    }
     const fav = e.target.closest('[data-fav]');
     if (fav) {
       e.preventDefault(); e.stopPropagation();

@@ -6,6 +6,7 @@
 // Generic options:
 //   cardSelector – CSS selector for cards (skips auto-detection)
 //   linkPattern  – regex for listing links when the list only shows titles
+//   embedFrame   – regex for iframe URLs (the landlord's own embed) whose cards are read too; never homeq.se
 //   cityStrict   – drop listings whose address isn't found in the city's kommun (cards without town)
 //   follow       – CSS selector for links to sub pages (e.g. one page per property) that hold the cards
 //   clickText    – text of a button/link to click before extracting (tabs, "visa lediga")
@@ -33,6 +34,7 @@ module.exports = [
   { id: 'husherren', name: 'Husherren', site: 'https://www.husherren.se', type: 'realportal', url: 'https://husherren.realportal.nu/common/portal.php?menuid=109&pageid=117' },
   { id: 'gortz', name: 'Görtz Fastigheter', site: 'https://gortzfastigheter.se', type: 'generic', url: 'https://gortzfastigheter.se/hyresledigt/' },
   { id: 'kornboden', name: 'Kornboden Fastigheter', site: 'https://www.kornbodenfastigheter.se', type: 'generic', url: 'https://www.kornbodenfastigheter.se/lediga-lgh-orebro', linkPattern: '/lediga-lgh-orebro/(?!category)[^/]+$', detail: true },
+  { id: 'arbonova', name: 'Arbonova Fastigheter', site: 'https://arbonovafastigheter.se', type: 'generic', url: 'https://arbonovafastigheter.se/lediga-lagenheter/' },
   { id: 'sjoborgs', name: 'Sjöborgs Fastigheter', site: 'https://www.sjoborgsfastigheter.se', type: 'realportal', url: 'https://farao.realportal.nu/common/portal.php?menuid=109&pageid=117', multiCity: true },
 
   // Privata – egna webbplatser
@@ -74,6 +76,7 @@ module.exports = [
   { city: 'linkoping', id: 'lindstrands', name: 'Lindstrands Bygg', site: 'https://lindstrandsbygg.se', type: 'generic', url: 'https://lindstrandsbygg.se/objekt/', linkPattern: 'ledig-lagenhet', detail: true },
   { city: 'linkoping', id: 'pionero', name: 'Pionero Fastigheter', site: 'https://www.pionero.se', type: 'realportal', url: 'https://pionero.realportal.nu/common/portal.php?menuid=109&pageid=117' },
   { city: 'linkoping', id: 'wagell', name: 'Wagell Förvaltning', site: 'https://wagellforvaltning.se', type: 'generic', url: 'https://wagellforvaltning.se/objektkategorier/bostader/', linkPattern: '/objekt/[a-z0-9-]+/?$', detail: true },
+  { city: 'linkoping', id: 'vasaparken', name: 'Vasaparken Fastighets AB', site: 'https://www.vasaparken.se', type: 'generic', url: 'https://www.vasaparken.se/bostad', embedFrame: 'filesusr\\.com', scroll: true },
   { city: 'linkoping', id: 'fastgruppen', name: 'Fastgruppen', site: 'https://www.fastgruppen.se', type: 'generic', url: 'https://www.fastgruppen.se/', multiCity: true },
   { city: 'linkoping', id: 'willhem-lkpg', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/Linkoping/', multiCity: true, scroll: true, loadMore: true },
   { city: 'linkoping', id: 'heimstaden-lkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('linköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
@@ -153,6 +156,7 @@ module.exports = [
   // =====================================================================================================
   // Hyresvärdar med flera orter på samma sida: varje annons placeras i den stad den nämner.
   // =====================================================================================================
+  { city: '*', id: 'trollangen', name: 'Trollängen Bostad', site: 'https://www.trollangen.se', type: 'generic', url: 'https://www.trollangen.se/vara-bostader/' },
   { city: '*', id: 'balder', name: 'Balder', site: 'https://www.balder.se', type: 'generic', url: 'https://www.balder.se/lediga-lagenheter', paginate: true },
   { city: '*', id: 'victoriahem', name: 'Victoriahem', site: 'https://www.victoriahem.se', type: 'generic', url: 'https://www.victoriahem.se/sok-ledigt/ledigt-just-nu/?sType=1', loadMore: '^\\s*Visa fler\\s*$' },
   { city: '*', id: 'rikshem', name: 'Rikshem', site: 'https://www.rikshem.se', type: 'generic', url: 'https://minasidor.rikshem.se/ledigt/lagenhet', loadMore: true },

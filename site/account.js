@@ -43,9 +43,40 @@
         <li><b>🗺️ Filter och karta</b><span>Sök på stadsdel, gata eller hyresvärd och se allt på kartan.</span></li>
         <li><b>👉 Direkt till intresseanmälan</b><span>Varje annons länkar rakt till hyresvärdens egen sida, där du anmäler intresse.</span></li>
       </ul>
-      <a class="pitch-cta" href="#authForm" onclick="event.preventDefault();document.getElementById('authEmail').focus()">Kom igång gratis ↓</a>
+      <a class="pitch-cta" href="#authForm">Kom igång gratis ↓</a>
       <p class="pitch-city">📍 Finns i <b>${cityList}</b>. Du väljer din stad när du skapar konto och kan byta när du vill.</p>
     </section>`;
+
+
+  // Captcha (Cloudflare Turnstile). Supabase kräver en token vid registrering, inloggning och
+  // lösenordsåterställning när captcha är påslaget där. Utan turnstileSiteKey görs inget.
+  const TS_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  let tsLoad = null;
+  function loadTurnstile() {
+    if (!cfg.turnstileSiteKey) return Promise.resolve(null);
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    return tsLoad || (tsLoad = new Promise(res => {
+      const s = document.createElement('script');
+      s.src = TS_SRC; s.async = true;
+      s.onload = () => res(window.turnstile || null);
+      s.onerror = () => { tsLoad = null; res(null); };
+      document.head.appendChild(s);
+    }));
+  }
+  // Lägger en captcha i elementet och returnerar en funktion som ger token (eller undefined utan captcha).
+  function captcha(el) {
+    if (!cfg.turnstileSiteKey || !el) return { token: () => undefined, reset() {} };
+    let token, id;
+    loadTurnstile().then(ts => {
+      if (!ts || !el.isConnected) return;
+      id = ts.render(el, { sitekey: cfg.turnstileSiteKey, language: 'sv', appearance: 'interaction-only',
+        callback: t => { token = t; }, 'expired-callback': () => { token = undefined; } });
+    });
+    return {
+      token: () => token,
+      reset() { token = undefined; if (window.turnstile && id !== undefined) window.turnstile.reset(id); },
+    };
+  }
 
   function showLogin(reason, mode = 'login') {
     const signup = mode === 'signup';
@@ -61,6 +92,7 @@
           </select></label>` : ''}
         ${signup ? `<label class="consent"><input type="checkbox" id="authConsent" required>
           <span>Jag har läst <a href="integritet.html" target="_blank">integritetspolicyn</a> och godkänner att Lägenhetsradarn sparar min mejladress och mina bevakningar för att kunna skicka mejl om nya bostäder. Jag kan när som helst radera mitt konto.</span></label>` : ''}
+        <div class="captcha" id="authCaptcha"></div>
         <div class="form-err" id="authErr" hidden></div>
         <button class="primary" id="authBtn">${signup ? 'Skapa konto' : 'Logga in'}</button>
       </form>
@@ -70,6 +102,7 @@
     body.innerHTML = locked ? `<div class="landing">${PITCH}<div class="landing-auth">${form}</div></div>` : form;
     open();
     const err = m => { const e = $('#authErr'); e.textContent = m; e.hidden = !m; };
+    const cap = captcha($('#authCaptcha'));
     $('#authForm').addEventListener('submit', async e => {
       e.preventDefault();
       const email = $('#authEmail').value.trim();
@@ -77,19 +110,22 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Skriv en giltig mejladress.');
       if (signup && password.length < minPw) return err(`Lösenordet måste vara minst ${minPw} tecken.`);
       if (signup && !$('#authConsent').checked) return err('Du behöver godkänna hanteringen av personuppgifter för att skapa ett konto.');
+      if (cfg.turnstileSiteKey && !cap.token()) return err('Vänta tills säkerhetskontrollen är klar och försök igen.');
+      const captchaToken = cap.token();
       err(''); $('#authBtn').disabled = true;
       if (signup) {
         const { data, error } = await sb.auth.signUp({ email, password, options: {
           emailRedirectTo: location.origin + location.pathname,
+          captchaToken,
           data: { consent_version: CONSENT_VERSION, consent_at: new Date().toISOString(), city: ($('#authCity') || {}).value || 'orebro' },
         } });
-        $('#authBtn').disabled = false;
+        $('#authBtn').disabled = false; cap.reset();
         if (error) return err(svError(error));
         if (data.session) { close(); return; }
         body.innerHTML = `<h2>Bekräfta din mejl 📬</h2><p>Vi har skickat en bekräftelselänk till <b>${esc(email)}</b>. Klicka på den så är kontot klart och du loggas in.</p>`;
       } else {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        $('#authBtn').disabled = false;
+        const { error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken } });
+        $('#authBtn').disabled = false; cap.reset();
         if (error) return err(svError(error));
         close();
       }
@@ -101,13 +137,19 @@
       <h2>Glömt lösenordet?</h2>
       <p>Skriv din mejladress så skickar vi en länk där du väljer ett nytt lösenord.</p>
       <form id="resetForm"><input type="email" id="resetEmail" required placeholder="din@mejl.se" autocomplete="email">
+      <div class="captcha" id="resetCaptcha"></div>
+      <div class="form-err" id="resetErr" hidden></div>
       <button class="primary" id="resetBtn">Skicka länk</button></form>
       <p class="alt"><button class="link-btn" data-mode="login">Tillbaka till inloggning</button></p>`;
     open();
+    const cap = captcha($('#resetCaptcha'));
     $('#resetForm').addEventListener('submit', async e => {
       e.preventDefault();
+      const errEl = $('#resetErr');
+      if (cfg.turnstileSiteKey && !cap.token()) { errEl.textContent = 'Vänta tills säkerhetskontrollen är klar och försök igen.'; errEl.hidden = false; return; }
       $('#resetBtn').disabled = true;
-      await sb.auth.resetPasswordForEmail($('#resetEmail').value.trim(), { redirectTo: location.origin + location.pathname });
+      const { error } = await sb.auth.resetPasswordForEmail($('#resetEmail').value.trim(), { redirectTo: location.origin + location.pathname, captchaToken: cap.token() });
+      if (error && /captcha/i.test(error.message || '')) { $('#resetBtn').disabled = false; cap.reset(); errEl.textContent = 'Säkerhetskontrollen misslyckades. Försök igen.'; errEl.hidden = false; return; }
       body.innerHTML = '<h2>Kolla din mejl 📬</h2><p>Om det finns ett konto med den adressen har vi skickat en länk för att välja nytt lösenord.</p>';
     });
   }
@@ -153,6 +195,7 @@
     if (/email not confirmed/i.test(m)) return 'Du behöver först klicka på bekräftelselänken i mejlet vi skickade.';
     if (/already registered|already exists/i.test(m)) return 'Det finns redan ett konto med den mejladressen. Logga in i stället.';
     if (/weak|pwned|leaked/i.test(m)) return 'Lösenordet är för svagt eller har förekommit i dataläckor. Välj ett annat.';
+    if (/captcha/i.test(m)) return 'Säkerhetskontrollen misslyckades. Försök igen.';
     if (/rate limit/i.test(m)) return 'För många försök. Vänta en stund och prova igen.';
     return m;
   }
@@ -258,6 +301,7 @@
 
   // ---------- events ----------
   dlg.addEventListener('cancel', e => { if (locked) e.preventDefault(); });
+  dlg.addEventListener('click', e => { if (e.target.closest('.pitch-cta')) { e.preventDefault(); const f = $('#authEmail'); if (f) f.focus(); } });
   dlg.addEventListener('click', async e => {
     if (e.target === dlg || e.target.closest('[data-close]')) return close();
     const t = e.target.closest('button');

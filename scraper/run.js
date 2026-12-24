@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const SOURCES = process.env.SOURCES_FILE ? require(path.resolve(process.env.SOURCES_FILE)) : require('./sources');
 const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./parse');
 const { findDistrict, detectCity } = require('./areas');
-const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor } = require('./geo');
+const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor, notFound } = require('./geo');
 const { CITIES } = require('../site/cities');
 
 // OSM district names: "Innerstaden" etc. Drop administrative suffixes so the filter chips stay short.
@@ -325,6 +325,15 @@ async function main() {
     else l.zone = 'Övrigt';
   }
   saveGeoCache();
+
+  // Sources with cityStrict: drop listings whose address doesn't exist in the city's kommun
+  // (used for landlords whose cards don't name the town).
+  const strict = new Set(sources.filter(s => s.cityStrict).map(s => s.id));
+  if (strict.size) {
+    const before = listings.length;
+    listings = listings.filter(l => !(strict.has(l.source) && notFound(l.address, l.city)));
+    if (listings.length < before) console.log(`cityStrict: tog bort ${before - listings.length} annonser utanför kommunen`);
+  }
 
   // Ids, dedupe (prefer the landlord's own site over marketplaces), first-seen tracking
   const key = l => `${l.city}|${l.address.toLowerCase().replace(/[^a-z0-9åäö]/g, '')}|${l.rooms || ''}|${l.size ? Math.round(l.size) : ''}`;

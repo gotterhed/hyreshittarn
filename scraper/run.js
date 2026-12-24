@@ -136,6 +136,15 @@ async function scrapeGeneric(page, src) {
   const seen = new Set();
   for (let p = 0; p < (src.nextButton ? 12 : 1); p++) {
     const cards = await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern });
+    // The landlord's own embed in an iframe (e.g. a Wix HTML block). Never a frame served by homeq.se.
+    if (src.embedFrame && p === 0) {
+      const re = new RegExp(src.embedFrame, 'i');
+      for (const f of page.frames()) {
+        if (f === page.mainFrame() || !re.test(f.url()) || /homeq\.se/i.test(f.url())) continue;
+        cards.push(...await extract(f, { cardSelector: src.cardSelector, linkPattern: src.linkPattern }).catch(() => []));
+      }
+      for (const c of cards) if (!c.url) c.url = src.url;
+    }
     let added = 0;
     for (const c of cards) {
       const k = (c.url || '') + '|' + c.text.slice(0, 80);

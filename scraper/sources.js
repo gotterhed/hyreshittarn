@@ -144,6 +144,8 @@ module.exports = [
   { city: 'goteborg', id: 'tffastigheter', name: 'TF Fastigheter', site: 'https://tf-fastigheter.se', type: 'generic', url: 'https://tf-fastigheter.se/lediga-lagenheter-2/' },
   { city: 'goteborg', id: 'vastkupan', name: 'Västkupan Fastigheter', site: 'https://www.vastkupan.com', type: 'generic', url: 'https://www.vastkupan.com/lediga-lagenheter/' },
   { city: 'goteborg', id: 'byggnadsbolaget', name: 'Byggnadsbolaget', site: 'https://www.byggnadsbolaget.com', type: 'generic', url: 'https://www.byggnadsbolaget.com/hyra-lagenhet/' },
+  { city: 'goteborg', id: 'vattersnas', name: 'Vättersnäs Förvaltning', site: 'https://vattersnas.se', type: 'generic', url: 'https://vattersnas.se/lediga-lagenheter/lagenheter-i-goteborg/' },
+  { city: 'goteborg', id: 'visionsgruppen', name: 'Visionsgruppen', site: 'https://www.visionsgruppen.se', type: 'generic', url: 'https://www.visionsgruppen.se/lagenheter/lediga-lagenheter-i-goteborg/' },
   { city: 'goteborg', id: 'willhem-gbg', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/Goteborg/', multiCity: true, scroll: true, loadMore: true },
   { city: 'goteborg', id: 'heimstaden-gbg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('göteborg')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
 

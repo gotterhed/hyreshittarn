@@ -121,7 +121,7 @@
     const p = l.photo;
     if (!p || !/^streetview\/[\w-]+\.jpg$/.test(p.src)) return '';
     const by = p.by ? esc(p.by) : 'okänd';
-    return `<img src="${p.src}" alt="Gatubild vid ${esc(l.address)}" loading="lazy" decoding="async" onerror="this.parentNode.querySelector('.credit')?.remove();this.remove()">
+    return `<img src="${p.src}" alt="Gatubild vid ${esc(l.address)}" loading="lazy" decoding="async" class="street">
         <span class="credit" role="link" tabindex="0" data-href="${esc(p.url)}" title="Gatubild från Mapillary${p.date ? ', tagen ' + esc(p.date) : ''}. Licens CC BY-SA 4.0. Bilden kan visa grannhuset.">📷 ${by} · Mapillary · CC BY-SA</span>`;
   }
 
@@ -213,6 +213,13 @@
   }
 
   // ---------- events ----------
+  // Gatubild som inte går att ladda: ta bort den så att ikonen syns (ingen inline-onerror, CSP:n tillåter inte det).
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.classList.contains('street')) return;
+    img.parentNode.querySelector('.credit')?.remove();
+    img.remove();
+  }, true);
   document.addEventListener('click', e => {
     const credit = e.target.closest('.credit[data-href]');
     if (credit) {

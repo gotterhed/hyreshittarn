@@ -12,7 +12,7 @@ const IMG_DIR = path.join(CACHE_DIR, 'streetview');
 const SITE_DIR = path.join(__dirname, '..', 'site', 'streetview');
 
 // Höjs när urvalsreglerna skärps: äldre cacheposter visas inte och prövas om.
-const RULES = 3;
+const RULES = 4;
 const MAX_LOOKUPS = +process.env.MAPILLARY_MAX || 1500;   // nya uppslag per körning
 const PARALLEL = 6;
 const RETRY_NONE_DAYS = 45;                               // adresser utan bild provas igen efter så här länge
@@ -20,8 +20,8 @@ const FORGET_DAYS = 90;                                   // bilder som inte anv
 const MAX_DIST = 45;                                      // meter mellan kamera och adress
 const MIN_DIST = 8;
 const MAX_ANGLE = 30;                                     // grader mellan kamerans riktning och riktningen mot huset
-const MIN_BUILDING = 0.25;                                // minst så stor del av bilden ska vara byggnad
-const MIN_BUILDING_CENTRE = 0.5;                          // ... och minst halva mittfältet (där huset ska stå)
+const MIN_BUILDING = 0.15;                                // minst så stor del av bilden ska vara byggnad
+const MIN_BUILDING_CENTRE = 0.35;                         // ... och minst halva mittfältet (där huset ska stå)
 const CHECK_CANDIDATES = 5;                               // så många bästa kandidater per adress som bildanalyseras
 
 const DAY = 864e5;
@@ -138,9 +138,18 @@ async function buildingShare(id, token) {
   if (!res.ok) throw new Error(`Mapillary detections ${res.status}`);
   const { data = [] } = await res.json();
   if (STATS.checked < 30) for (const d of data) STATS.values[d.value] = (STATS.values[d.value] || 0) + 1;
-  const polys = data.filter(d => isBuilding(d.value) && d.geometry).map(d => { try { return decodeMvtRings(d.geometry); } catch { return null; } }).filter(Boolean);
-  if (!polys.length) return { all: 0, mid: 0, analysed: data.length > 0 };
-  return { ...coverage(polys, polys[0].extent), analysed: true };
+  const raw = data.filter(d => isBuilding(d.value) && d.geometry);
+  const polys = raw.map(d => { try { return decodeMvtRings(d.geometry); } catch (e) { STATS.decodeErrors = (STATS.decodeErrors || 0) + 1; return null; } }).filter(Boolean);
+  const share = polys.length ? { ...coverage(polys, polys[0].extent), analysed: true } : { all: 0, mid: 0, analysed: data.length > 0 };
+  // Felsökning: några råa byggnadsgeometrier i loggen, så att avkodningen kan kontrolleras.
+  if (raw.length && (STATS.dumped || 0) < 4) {
+    STATS.dumped = (STATS.dumped || 0) + 1;
+    const pts = polys.flatMap(p => p.rings.flat());
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    console.log(`Gatubilder, felsökning ${id}: ${raw.length} byggnader, ${polys.length} avkodade, extent ${polys[0] && polys[0].extent}, x ${Math.min(...xs)}..${Math.max(...xs)}, y ${Math.min(...ys)}..${Math.max(...ys)}, andel ${share.all.toFixed(3)}/${share.mid.toFixed(3)}`);
+    console.log(`Gatubilder, rå geometri ${id}: ${raw.slice(0, 3).map(d => d.geometry).join(' ')}`);
+  }
+  return share;
 }
 
 const showsHouse = s => s.all >= MIN_BUILDING && s.mid >= MIN_BUILDING_CENTRE;
@@ -255,7 +264,7 @@ async function addStreetPhotos(listings, { token = process.env.MAPILLARY_TOKEN, 
   if (lookups) {
     const q = (a, f) => a.length ? a.map(f).sort((x, y) => x - y).filter((_, i, arr) => [0.1, 0.25, 0.5, 0.75, 0.9].some(p => i === Math.floor(p * (arr.length - 1)))).map(v => v.toFixed(2)).join('/') : '-';
     const top = Object.entries(STATS.values).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, n]) => `${k}:${n}`).join(' ');
-    console.log(`Gatubilder, statistik: inga bilder ${STATS.noImages}, inga kandidater ${STATS.noCandidates}, analyserade ${STATS.checked}, utan analys ${STATS.noDetections}, utan byggnad ${STATS.noBuilding}, för liten byggnad ${STATS.tooSmall}, godkända ${STATS.ok}`);
+    console.log(`Gatubilder, statistik: inga bilder ${STATS.noImages}, inga kandidater ${STATS.noCandidates}, analyserade ${STATS.checked}, utan analys ${STATS.noDetections}, utan byggnad ${STATS.noBuilding}, för liten byggnad ${STATS.tooSmall}, godkända ${STATS.ok}, avkodningsfel ${STATS.decodeErrors || 0}`);
     console.log(`Gatubilder, byggnadsandel hela bilden (10/25/50/75/90 %): ${q(STATS.shares, s => s.all)}, mittfältet: ${q(STATS.shares, s => s.mid)}`);
     console.log(`Gatubilder, vanligaste klasser: ${top}`);
   }

@@ -1,1 +1,1 @@
-run kindbergs
+discover

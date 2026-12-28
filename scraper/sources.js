@@ -115,7 +115,6 @@ module.exports = [
   // =====================================================================================================
   // Karlstad
   // =====================================================================================================
-  { city: '*', id: 'alber', name: 'Albèr Fastigheter', site: 'https://alber.se', type: 'momentum', url: 'https://minasidor.alber.se/market/residential' },
   { city: 'karlstad', id: 'kbab', name: 'Karlstads Bostads AB (KBAB)', site: 'https://kbab.se', type: 'momentum', url: 'https://minasidor.kbab.se/market/residential' },
   { city: 'karlstad', id: 'karlstadshus', name: 'Stiftelsen Karlstadshus', site: 'https://www.stiftelsen-karlstadshus.se', type: 'generic', url: 'https://www.stiftelsen-karlstadshus.se/ledigt/lagenhet', loadMore: true },
   { city: 'karlstad', id: 'campushills', name: 'Campus Hills', site: 'https://campushills.se', type: 'generic', url: 'https://campushills.se/lediga-lagenheter/' },

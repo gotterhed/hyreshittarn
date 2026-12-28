@@ -74,7 +74,7 @@ function parseAddress(title, text) {
   if (m0) return clean(m0[1]);
   for (const cand of [title, ...text.split('\n')]) {
     if (!cand) continue;
-    const line = cand.replace(/^(ledig(t)?|lägenhet|bostad)\s*[·:–-]?\s*/i, '');
+    const line = cand.replace(/^(ledig(t)?|lägenhet|bostad)\s*[·:–-]?\s*/i, '').replace(/^\d+(?:[.,]5)?\s*[-–]?\s*r\.?o\.?k\.?\s*[-–:]?\s*/i, '');
     if (/kr|kvm|m²|hyra|storlek|våning|inflytt|tillträde/i.test(line) && !/gatan|vägen|gränd|allé|torg|backe|plan|stigen|parken/i.test(line)) continue;
     const m = line.match(STREET);
     if (m && !/^(Våning|Rum|Lgh|Objekt|Plan|Vån|Storlek|Hyra|Antal)\b/i.test(m[1])) return clean(m[1]);

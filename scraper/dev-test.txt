@@ -1,1 +1,1 @@
-run abramssons kindbergs alber
+run kindbergs

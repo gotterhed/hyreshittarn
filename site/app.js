@@ -116,20 +116,17 @@
     return `<div class="ph" style="background:linear-gradient(135deg,${a},${b})"><span>${EMOJI[h % EMOJI.length]}</span></div>`;
   }
 
-  // Gatubild: i första hand Mapillary (CC BY-SA 4.0, sparad på vår egen sajt), annars Google Street View
-  // (laddas direkt från Google, får inte sparas och visas bara på korten, aldrig i kartvyn). Saknas båda visas ikonen.
-  const GOOGLE_KEY = (window.HH_CONFIG || {}).googleMapsKey || '';
-  function googlePhoto(l) {
-    if (!GOOGLE_KEY || l.lat == null || l.lon == null) return '';
-    const loc = `${(+l.lat).toFixed(5)},${(+l.lon).toFixed(5)}`;
-    const q = new URLSearchParams({ size: '640x400', location: loc, radius: '50', source: 'outdoor', fov: '80', pitch: '5', return_error_code: 'true', key: GOOGLE_KEY });
-    const pano = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${loc}`;
-    return `<img src="https://maps.googleapis.com/maps/api/streetview?${esc(q.toString())}" alt="Gatubild vid ${esc(l.address)}" loading="lazy" decoding="async" class="street" referrerpolicy="strict-origin-when-cross-origin">
-        <span class="credit" role="link" tabindex="0" data-href="${esc(pano)}" title="Gatubild från Google Street View. Bilden kan visa grannhuset.">📷 Google Street View</span>`;
+  // Bild på kortet: i första hand hyresvärdens egen annonsbild, visad direkt från hyresvärdens server (vi sparar ingen kopia),
+  // annars en gatubild från Mapillary (CC BY-SA 4.0, sparad på vår egen sajt). Saknas båda, eller laddar bilden inte, visas ikonen.
+  function landlordPhoto(l) {
+    if (!l.img || !/^https:\/\//i.test(l.img) || SNAPSHOT) return '';
+    return `<img src="${esc(l.img)}" alt="Bild från annonsen, ${esc(l.address)}" loading="lazy" decoding="async" class="street">
+        <span class="credit" role="link" tabindex="0" data-href="${esc(l.url)}" title="Bilden kommer från hyresvärdens annons och visas direkt från deras webbplats.">📷 ${esc(l.landlord)}</span>`;
   }
   function photo(l) {
     const p = l.photo;
-    if (!p || !/^streetview\/[\w-]+\.jpg$/.test(p.src)) return googlePhoto(l);
+    if (l.img && !SNAPSHOT) return landlordPhoto(l);
+    if (!p || !/^streetview\/[\w-]+\.jpg$/.test(p.src)) return '';
     const by = p.by ? esc(p.by) : 'okänd';
     return `<img src="${p.src}" alt="Gatubild vid ${esc(l.address)}" loading="lazy" decoding="async" class="street">
         <span class="credit" role="link" tabindex="0" data-href="${esc(p.url)}" title="Gatubild från Mapillary${p.date ? ', tagen ' + esc(p.date) : ''}. Licens CC BY-SA 4.0. Bilden kan visa grannhuset.">📷 ${by} · Mapillary · CC BY-SA</span>`;

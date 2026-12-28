@@ -71,7 +71,7 @@ window.HH_CONFIG = {
 
 ## Gatubilder från Mapillary
 
-Annonskorten visar en gatubild av huset från [Mapillary](https://www.mapillary.com), där bilderna har öppen licens (CC BY-SA 4.0). Hyresvärdens bilder och Google används aldrig. `scraper/streetview.js` letar upp en bild tagen 8–45 meter från adressen där kameran pekar mot huset och där Mapillarys bildanalys hittar en byggnad som fyller minst 15 % av bilden och 35 % av mittfältet. Bilder som bara visar träd, gata eller parkering sorteras bort. Den laddas ner och läggs den på sajten under `streetview/`. Varje bild visar fotografens namn, Mapillary och licensen, med länk till originalet. Där ingen bild finns visas ikonen som förut.
+Annonser utan egen bild visar en gatubild av huset från [Mapillary](https://www.mapillary.com), där bilderna har öppen licens (CC BY-SA 4.0). Hyresvärdens bilder och Google används aldrig. `scraper/streetview.js` letar upp en bild tagen 8–45 meter från adressen där kameran pekar mot huset och där Mapillarys bildanalys hittar en byggnad som fyller minst 15 % av bilden och 35 % av mittfältet. Bilder som bara visar träd, gata eller parkering sorteras bort. Den laddas ner och läggs den på sajten under `streetview/`. Varje bild visar fotografens namn, Mapillary och licensen, med länk till originalet. Där ingen bild finns visas ikonen som förut.
 
 1. Logga in på https://www.mapillary.com/dashboard/developers och tryck **Register application** (namn t.ex. Lägenhetsradarn, inga särskilda behörigheter behövs).
 2. Kopiera **Client Token** (börjar med `MLY|`).
@@ -79,14 +79,9 @@ Annonskorten visar en gatubild av huset från [Mapillary](https://www.mapillary.
 
 Utan token körs allt som vanligt, bara utan nya bilder.
 
-## Google Street View (reserv)
+## Hyresvärdarnas annonsbilder
 
-Där Mapillary saknar en bild som visar huset visar korten en bild från Google Street View Static API. Googles villkor gör att bilden inte får sparas hos oss. Den hämtas direkt från Google i besökarens webbläsare och visas bara på korten, aldrig i kartvyn. Google väljer närmaste panorama inom 50 meter och riktar kameran mot adressen. Finns inget panorama visas ikonen.
-
-1. Skapa ett projekt i Google Cloud Console, lägg in ett betalkort och aktivera **Street View Static API**.
-2. Skapa en API-nyckel. Begränsa den till webbplatserna `https://lagenhetsradarn.se/*` och `https://www.lagenhetsradarn.se/*` och till API:t Street View Static API.
-3. Sätt ett tak under **APIs & Services → Street View Static API → Quotas**: *Requests per day* = 330. Då stannar det inom de 10 000 gratisbilderna i månaden. Lägg gärna också en budgetvarning på 1 USD under Billing.
-4. Lägg nyckeln som GitHub-*variabel* (inte secret) `GOOGLE_MAPS_KEY`. Den hamnar i `config.js` och är publik, vilket är meningen med en webbläsarnyckel.
+Korten visar i första hand hyresvärdens egen annonsbild. Skrapan sparar bara bildens adress (från annonskortet eller sidans `og:image`). Bilden visas direkt från hyresvärdens server och kopieras aldrig till oss. Det följer EU-domstolens praxis om länkning (Svensson C-466/12, BestWater C-348/13): att visa ett fritt tillgängligt verk från källan är ingen ny överföring till allmänheten. Det gäller dock inte om man kringgår tekniska skydd (VG Bild-Kunst C-392/19). Därför skickas webbläsarens vanliga referrer, och blockerar en hyresvärd inbäddning visas ikonen i stället. Vill en hyresvärd inte ha med sina bilder sätter man `noImages: true` på källan i `sources.js`. Samma bild på fler än två annonser från samma källa räknas som logga eller standardbild och visas inte.
 
 ## Integritet (GDPR)
 

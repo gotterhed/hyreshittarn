@@ -1,4 +1,4 @@
-// Turns a raw card ({title, text, url}) into a structured listing.
+// Turns a raw card ({title, text, url, img}) into a structured listing.
 const { findDistrict, otherTown } = require('./areas');
 
 const WORDNUM = { ett: 1, en: 1, två: 2, tre: 3, fyra: 4, fem: 5, sex: 6 };
@@ -128,8 +128,16 @@ function parseCard(card, source, extra = {}) {
     availableFrom: parseDate(head) || parseDate(text),
     type: parseType(head, extra.sourceType || source.listingType),
     url: card.url || extra.pageUrl || source.url,
+    img: source.noImages ? null : cleanImg(card.img),
     snippet: snippet(card.text),
   };
+}
+
+// Hyresvärdens annonsbild: bara https-adresser till riktiga foton (inga loggor, ikoner eller platshållare).
+function cleanImg(u) {
+  if (!u || typeof u !== 'string' || !/^https:\/\//i.test(u) || u.length > 1000) return null;
+  if (/logo|placeholder|no-?image|noimage|icon|sprite|avatar|\.svg(\?|$)|\.gif(\?|$)/i.test(u)) return null;
+  return u;
 }
 
 function snippet(t) {

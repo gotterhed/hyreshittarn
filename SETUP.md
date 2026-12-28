@@ -69,6 +69,16 @@ window.HH_CONFIG = {
 3. Var 15:e minut hämtar GitHub Actions nya annonser. Därefter jämför `scraper/notify.js` de nya annonserna med alla aktiva bevakningar och mejlar träffarna via Resend. Samma annons mejlas aldrig två gånger.
 4. Varje mejl har en länk för att avsluta bevakningen. Under **Mina bevakningar** på sajten kan man också pausa, visa eller ta bort bevakningar.
 
+## Gatubilder från Mapillary
+
+Annonskorten visar en gatubild av huset från [Mapillary](https://www.mapillary.com), där bilderna har öppen licens (CC BY-SA 4.0). Hyresvärdens bilder och Google används aldrig. `scraper/streetview.js` letar upp en bild tagen högst 70 meter från adressen där kameran pekar mot huset, laddar ner den och lägger den på sajten under `streetview/`. Varje bild visar fotografens namn, Mapillary och licensen, med länk till originalet. Där ingen bild finns visas ikonen som förut.
+
+1. Logga in på https://www.mapillary.com/dashboard/developers och tryck **Register application** (namn t.ex. Lägenhetsradarn, inga särskilda behörigheter behövs).
+2. Kopiera **Client Token** (börjar med `MLY|`).
+3. Lägg den som secret `MAPILLARY_TOKEN` i GitHub (Settings → Secrets and variables → Actions).
+
+Utan token körs allt som vanligt, bara utan nya bilder.
+
 ## Integritet (GDPR)
 
 `site/integritet.html` är integritetspolicyn. Fyll i `controller` (ditt namn eller företag) och `contactEmail` i `site/config.js` så visas de i policyn. Samtycke loggas med version och tidpunkt på kontot, konton kan raderas av användaren själv och inaktiva konton raderas efter 24 månader.

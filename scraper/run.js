@@ -77,13 +77,13 @@ async function scrapeMomentum(page, src) {
     const type = /student/i.test(cat.text) ? 'student' : /senior/i.test(cat.text) ? 'senior' : /ungdom/i.test(cat.text) ? 'ungdom' : null;
     for (let p = 0; p < 20; p++) {
       const cards = await page.evaluate(o => [...document.querySelectorAll('mat-card')].map(c => {
-        // Bilden används bara för att läsa ut objektets id; själva bilden sparas inte.
+        // Bildadressen ger objektets id och visas som annonsbild direkt från hyresvärdens server.
         const img = c.querySelector('img');
         const src = img ? img.getAttribute('src') || '' : '';
         const id = (src.match(/objects\/([A-Za-z0-9]+)\//) || [])[1];
         const t = c.innerText.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
         const lines = t.split('\n');
-        return { title: lines[0], text: t, url: id ? `${location.origin}${location.pathname.replace(/\/$/, '')}/${id}` : null, area: lines[1] };
+        return { title: lines[0], text: t, url: id ? `${location.origin}${location.pathname.replace(/\/$/, '')}/${id}` : null, img: id && src ? new URL(src, location.href).href : null, area: lines[1] };
       }), origin);
       for (const c of cards) out.push({ card: c, extra: { sourceType: type, address: c.title } });
       const next = page.locator('button.mat-mdc-paginator-navigation-next, button.mat-paginator-navigation-next').first();
@@ -218,7 +218,8 @@ async function enrichDetail(ctx, item, cache) {
       cache[url] = await page.evaluate(() => {
         document.querySelectorAll('script,style,header,footer,nav,form').forEach(e => e.remove());
         const main = document.querySelector('main, article, .entry-content, #content') || document.body;
-        return { text: main.innerText.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').slice(0, 4000), h1: (document.querySelector('h1') || {}).innerText || '' };
+        const og = document.querySelector('meta[property="og:image"]');
+        return { text: main.innerText.replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').slice(0, 4000), h1: (document.querySelector('h1') || {}).innerText || '', img: og ? og.content : null };
       });
       cache[url].fetched = new Date().toISOString();
     } catch (e) {
@@ -228,6 +229,7 @@ async function enrichDetail(ctx, item, cache) {
   const d = cache[url];
   item.extra.detailText = d.text;
   if (!item.card.title && d.h1) item.card.title = d.h1;
+  if (!item.card.img && d.img) item.card.img = d.img;
   const lm = (d.text || '').match(/(?:hyresvärd|fastighetsägare|annonsör|förvaltare)\s*:?\s*\n?\s*([^\n]{3,60})/i);
   if (lm) item.extra.landlord = lm[1].trim();
 }
@@ -383,13 +385,15 @@ async function main() {
   // keep detail cache bounded to urls still listed
   const live = new Set(listings.map(l => l.url));
   for (const u of Object.keys(detailCache)) if (!live.has(u)) delete detailCache[u];
-  for (const d of Object.values(detailCache)) delete d.img;
   fs.writeFileSync(DETAIL_CACHE, JSON.stringify(detailCache));
   const mergedStatus = only.length ? [...prevSources.sources.filter(s => !only.includes(s.id)), ...status] : status;
-  // Inga bilder från hyresvärdarna sparas eller visas (även gamla poster rensas).
-  listings = listings.map(({ img, ...l }) => ({ ...l, city: l.city || 'orebro' }));
-  // Egna gatubilder från Mapillary (CC BY-SA) utifrån adressens koordinater.
-  await addStreetPhotos(listings);
+  // Hyresvärdens annonsbild: bara adressen sparas, bilden visas direkt från hyresvärdens server (inga egna kopior).
+  // Samma bild på flera annonser från samma källa är en logga eller standardbild, inte en bild på bostaden.
+  const imgCount = new Map();
+  for (const l of listings) if (l.img) imgCount.set(`${l.source}|${l.img}`, (imgCount.get(`${l.source}|${l.img}`) || 0) + 1);
+  listings = listings.map(l => ({ ...l, img: l.img && imgCount.get(`${l.source}|${l.img}`) <= 2 ? l.img : null, city: l.city || 'orebro' }));
+  // Annonser utan egen bild: gatubild från Mapillary (CC BY-SA) utifrån adressens koordinater.
+  await addStreetPhotos(listings.filter(l => !l.img));
   fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, cities: CITIES.map(c => c.id), count: listings.length, listings }, null, 1));
   // New listings this run (for notify.js). Empty on the very first run so nobody gets flooded.
   const fresh = prev.listings.length ? listings.filter(l => l.firstSeen === now).map(l => l.id) : [];

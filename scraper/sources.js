@@ -35,6 +35,7 @@ module.exports = [
   { id: 'gortz', name: 'Görtz Fastigheter', site: 'https://gortzfastigheter.se', type: 'generic', url: 'https://gortzfastigheter.se/hyresledigt/' },
   { id: 'kornboden', name: 'Kornboden Fastigheter', site: 'https://www.kornbodenfastigheter.se', type: 'generic', url: 'https://www.kornbodenfastigheter.se/lediga-lgh-orebro', linkPattern: '/lediga-lgh-orebro/(?!category)[^/]+$', detail: true },
   { id: 'arbonova', name: 'Arbonova Fastigheter', site: 'https://arbonovafastigheter.se', type: 'generic', url: 'https://arbonovafastigheter.se/lediga-lagenheter/' },
+  { id: 'abramssons', name: 'Abramssons Fastighetsförvaltning', site: 'https://www.abramssons.se', type: 'generic', url: 'https://www.abramssons.se/lediga-lagenheter/', linkPattern: '/lagenheter/[a-z0-9-]+/?$', detail: true },
   { id: 'sjoborgs', name: 'Sjöborgs Fastigheter', site: 'https://www.sjoborgsfastigheter.se', type: 'realportal', url: 'https://farao.realportal.nu/common/portal.php?menuid=109&pageid=117', multiCity: true },
 
   // Privata – egna webbplatser
@@ -91,6 +92,7 @@ module.exports = [
   { city: 'jonkoping', id: 'tosito', name: 'Tosito', site: 'https://tosito.se', type: 'generic', url: 'https://tosito.se/hyra-lagenhet-jonkoping/' },
   { city: 'jonkoping', id: 'brandtornet', name: 'Brandtornet', site: 'https://brandtornet.se', type: 'generic', url: 'https://brandtornet.se/lediga-objekt/' },
   { city: 'jonkoping', id: 'romans', name: 'Romans Fastigheter', site: 'https://romansfastigheter.se', type: 'generic', url: 'https://romansfastigheter.se/lagenheter/' },
+  { city: 'jonkoping', id: 'kindbergs', name: 'Kindbergs Förvaltning', site: 'https://kindbergs.se', type: 'generic', url: 'https://kindbergs.se/ledigt/', linkPattern: '\\d\\s*rok', detail: true },
   { city: 'jonkoping', id: 'm2gruppen', name: 'M2 Gruppen', site: 'https://www.m2gruppen.se', type: 'generic', url: 'https://www.m2gruppen.se/bostadsfeed/', multiCity: true },
   { city: 'jonkoping', id: 'willhem-jkpg', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/Jonkoping/', multiCity: true, scroll: true, loadMore: true },
   { city: 'jonkoping', id: 'heimstaden-jkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('jönköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },

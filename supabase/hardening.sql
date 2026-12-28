@@ -44,8 +44,7 @@ grant insert (session_id, kind, meta) on public.usage_events to authenticated;
 revoke truncate, trigger, references on all tables in schema public from anon, authenticated;
 alter default privileges for role postgres in schema public revoke truncate, trigger, references on tables from anon, authenticated;
 
--- 5. Fast search_path på triggerfunktionen (Supabase Security Advisor).
-alter function public.limit_searches() set search_path = public;
+-- 5. (Borttagen: funktionen limit_searches ersattes av require_subscription i subscriptions.sql.)
 
 -- 6. Webbens roller ska inte kunna göra HTTP-anrop från databasen (pg_net).
 --    Registreringsnotisen fungerar ändå, eftersom den körs som databasägaren.

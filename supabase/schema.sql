@@ -37,17 +37,7 @@ create policy "egna bevakningar ändra"   on public.saved_searches for update us
 create policy "egna bevakningar ta bort" on public.saved_searches for delete using (auth.uid() = user_id);
 -- notified: inga policys = bara notis-skriptet (service role) kommer åt tabellen.
 
--- Max 10 bevakningar per användare
-create or replace function public.limit_searches() returns trigger language plpgsql as $$
-begin
-  if (select count(*) from public.saved_searches where user_id = new.user_id) >= 10 then
-    raise exception 'Max 10 bevakningar per konto';
-  end if;
-  return new;
-end $$;
-drop trigger if exists limit_searches on public.saved_searches;
-create trigger limit_searches before insert on public.saved_searches
-  for each row execute function public.limit_searches();
+-- Bevakningar kräver betalplan: se subscriptions.sql.
 
 -- Avsluta-länken i mejlen fungerar utan inloggning
 create or replace function public.unsubscribe(token uuid) returns boolean

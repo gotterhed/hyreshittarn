@@ -33,11 +33,11 @@
   const cityList = CITIES.map(c => c.name).slice(0, -1).join(', ') + ' och ' + CITIES[CITIES.length - 1].name;
   const PITCH = `
     <section class="pitch" tabindex="-1" autofocus>
-      <span class="pitch-kicker">📡 Gratis bostadsbevakning</span>
+      <span class="pitch-kicker">📡 Titta gratis på lediga hyresrätter</span>
       <h1>Alla lediga hyresrätter. <em>En radar.</em></h1>
       <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar 80+ hyresvärdar i sex städer åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
       <ul class="pitch-list">
-        <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig så fort en ny lägenhet matchar.</span></li>
+        <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig när en ny lägenhet matchar en sökning du bevakar. Ingår i betalplanerna.</span></li>
         <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>Alla hyresvärdar i din stad i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>
         <li><b>⚡ Uppdateras varje timme</b><span>Radarn sveper hela dygnet, så du ser nya lägenheter innan de hunnit få hundratals anmälningar.</span></li>
         <li><b>🗺️ Filter och karta</b><span>Sök på stadsdel, gata eller hyresvärd och se allt på kartan.</span></li>
@@ -82,7 +82,7 @@
     const signup = mode === 'signup';
     const form = `
       <h2>${signup ? 'Skapa konto' : 'Logga in'}</h2>
-      <p>${esc(reason || 'Spara dina sökningar och få mejl direkt när en ny bostad som matchar dyker upp.')}</p>
+      <p>${esc(reason || GATE)}</p>
       <form id="authForm" novalidate>
         <input type="email" id="authEmail" required placeholder="din@mejl.se" autocomplete="email" aria-label="Mejladress">
         <input type="password" id="authPw" required minlength="${signup ? minPw : 1}" placeholder="${signup ? `Lösenord (minst ${minPw} tecken)` : 'Lösenord'}" autocomplete="${signup ? 'new-password' : 'current-password'}" aria-label="Lösenord" style="margin-top:10px">
@@ -204,7 +204,6 @@
     body.innerHTML = `
       <h2>Mitt konto</h2>
       <p>Inloggad som <b>${esc(user.email)}</b>.</p>
-      <p>Just nu ingår allt gratis. <a href="priser.html">Se planerna</a></p>
       <div class="account-city">
         <label class="city-field">Min stad
           <select id="myCity" aria-label="Min stad">
@@ -266,7 +265,7 @@
 
   // ---------- lock: listings only for logged-in users ----------
   let locked = false, feedTimer = null;
-  const GATE = 'Lägenhetsradarn är gratis. Skapa ett konto eller logga in för att se alla lediga hyresrätter i din stad och få mejl när nya dyker upp.';
+  const GATE = 'Skapa ett gratis konto eller logga in för att se lediga hyresrätter i din stad. Med en betalplan kan du också bevaka sökningar och få mejl när nya dyker upp.';
   function lock() {
     locked = true;
     document.body.classList.add('locked');

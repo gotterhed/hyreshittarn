@@ -6,8 +6,8 @@ const DISTRICTS = {
   Centrum: ['centrum', 'city', 'innerstaden', 'gamla stan', 'stortorget', 'järntorget', 'slottet', 'centralt'],
   Norr: ['norr', 'centralt norr', 'nasta', 'lillån', 'hjärsta', 'mikael', 'längbro', 'mejeriet', 'norra bro', 'eklunda', 'kvarnfallet', 'hovsta', 'ånsta', 'norrby'],
   Väster: ['väster', 'vasastan', 'haga', 'markbacken', 'björkhaga', 'varberga', 'oxhagen', 'stjärnhusen', 'centralt väster', 'västhaga', 'vivalla', 'lundby', 'rosta', 'örnsro', 'eker', 'västra mark', 'baronbackarna', 'baronbacken', 'karlslund', 'kungsgärdet', 'västra nobelgatan', 'kristineberg', 'mosjö'],
-  Söder: ['söder', 'halltorpsvägen', 'södermalm', 'sörby', 'sörbyängen', 'adolfsberg', 'hagaby', 'brickebacken', 'brickeberg', 'ladugårdsängen', 'södra ladugårdsängen', 'gustavsvik', 'holmen', 'mosås', 'lillängen', 'mellringe', 'tybble', 'universitetet', 'varberga', 'nyhem', 'ekängen', 'tegelbruket', 'solhaga'],
-  Öster: ['öster', 'centralt öster', 'rynninge', 'näsby', 'bettorp', 'ormesta', 'norra ormesta', 'almby', 'ekeby-almby', 'kanalen', 'skebäck', 'tullhuset', 'rosendal', 'olaus petri', 'bettorp öster', 'kåvi', 'ladugårdsgärdet'],
+  Söder: ['söder', 'halltorpsvägen', 'södermalm', 'sörby', 'sörbyängen', 'adolfsberg', 'hagaby', 'brickebacken', 'brickeberg', 'ladugårdsängen', 'södra ladugårdsängen', 'gustavsvik', 'holmen', 'mosås', 'lillängen', 'mellringe', 'tybble', 'varberga', 'nyhem', 'ekängen', 'tegelbruket', 'solhaga'],
+  Öster: ['öster', 'universitetet', 'campus', 'studentcity', 'centralt öster', 'rynninge', 'näsby', 'bettorp', 'ormesta', 'norra ormesta', 'almby', 'ekeby-almby', 'kanalen', 'skebäck', 'tullhuset', 'rosendal', 'olaus petri', 'bettorp öster', 'kåvi', 'ladugårdsgärdet'],
   Ytterområden: ['glanshammar', 'odensbacken', 'vintrosa', 'garphyttan', 'stora mellösa', 'ekeby', 'latorp', 'kilsmo', 'täby', 'lillkyrka', 'hampetorp', 'ölmstad', 'gräve'],
 };
 

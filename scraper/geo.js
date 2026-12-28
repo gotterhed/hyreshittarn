@@ -89,7 +89,7 @@ const OBO_ZONES = {
   'Öster': 'Öster', 'Näsby': 'Öster', 'Almby': 'Öster',
   'Tybble': 'Söder', 'Sörbyängen': 'Söder', 'Ladugårdsängen': 'Söder', 'Brickebacken': 'Söder',
   'Halltorpsvägen': 'Söder', 'Lindhult/Strömstorp': 'Söder', 'Adolf Mörners Plan': 'Söder',
-  'Restalundsvägen': 'Söder', 'Studentcity': 'Söder', 'Campus': 'Söder',
+  'Restalundsvägen': 'Söder', 'Studentcity': 'Öster', 'Campus': 'Öster',
   'Garphyttan': 'Ytterområden', 'Latorp': 'Ytterområden', 'Asker': 'Ytterområden', 'Brevens Bruk': 'Ytterområden',
   'Glanshammar': 'Ytterområden', 'Hampetorp': 'Ytterområden', 'Kilsmo': 'Ytterområden', 'Odensbacken': 'Ytterområden',
   'Vintrosa': 'Ytterområden', 'Mellösa': 'Ytterområden',

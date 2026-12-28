@@ -239,6 +239,7 @@ body.locked .layout, body.locked .toolbar, body.locked .hero { filter: blur(5px)
 .pitch-list b { font-size: 15px; }
 .pitch-list span { color: rgba(255, 255, 255, .72); font-size: 14px; }
 .dlg .pitch .pitch-city { margin: 0; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .08); font-size: 14px; }
+.dlg .landing-links { display: flex; gap: 18px; margin: 14px 0 0; font-size: 14px; font-weight: 600; }
 .pitch:focus { outline: 0; }
 .pitch-cta { display: none; }
 .landing-auth { padding: 40px 36px; align-self: center; }

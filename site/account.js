@@ -8,7 +8,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dlg = $('#accountDlg');
   const body = $('#dlgBody');
-  let sb, user = null, searches = [];
+  let sb, user = null, searches = [], hasPlan = false;
 
   function toast(msg) {
     const t = $('#toast');
@@ -212,14 +212,15 @@
         <button class="primary" id="saveCity">Spara stad</button>
       </div>
       <h3 style="margin-top:22px">Mina bevakningar</h3>
-      <p>Du får mejl när nya bostäder matchar en aktiv bevakning.</p>
+      <p>${hasPlan ? 'Din plan: <b>med bevakningar</b>. Du får mejl när nya bostäder matchar en aktiv bevakning.'
+        : `Din plan: <b>gratis</b>. ${searches.length ? 'Dina bevakningar ligger kvar men mejlar inte utan betalplan.' : 'Bevakningar med mejl ingår i betalplanerna.'} <button class="link-btn" id="seePlans">Se planerna</button>`}</p>
       <div id="watchList">${searches.length ? searches.map(w => `
         <div class="watch ${w.active ? '' : 'off'}">
-          <div class="wtxt"><b>${esc(w.name)}</b><small>${HH.countMatches(w.filters)} lediga just nu · ${w.active ? 'mejl på' : 'pausad'}</small></div>
+          <div class="wtxt"><b>${esc(w.name)}</b><small>${HH.countMatches(w.filters)} lediga just nu · ${!hasPlan ? 'mejl av' : w.active ? 'mejl på' : 'pausad'}</small></div>
           <button class="wbtn" data-show="${w.id}">Visa</button>
           <button class="wbtn" data-toggle="${w.id}">${w.active ? 'Pausa' : 'Starta'}</button>
           <button class="wbtn" data-del="${w.id}" aria-label="Ta bort">🗑</button>
-        </div>`).join('') : '<p>Inga bevakningar än. Ställ in filtren och tryck på ”🔔 Bevaka sökningen”.</p>'}</div>
+        </div>`).join('') : hasPlan ? '<p>Inga bevakningar än. Ställ in filtren och tryck på ”🔔 Bevaka sökningen”. Du kan ha hur många du vill.</p>' : ''}</div>
       <p style="margin-top:18px"><button class="link-btn" id="logout">Logga ut</button> · <button class="link-btn" id="deleteAcc">Radera konto</button> · <a href="integritet.html" class="link-btn">Integritetspolicy</a></p>`;
     open();
   }
@@ -238,6 +239,25 @@
     showWatches();
   }
 
+  // Gratiskonton: knappen förklarar vad betalplanen ger. Spärren sitter i databasen (supabase/subscriptions.sql).
+  function showPlans() {
+    body.innerHTML = `
+      <h2>Få mejl när rätt lägenhet dyker upp 🔔</h2>
+      <p>Med en betalplan sparar du hur många bevakningar du vill. Vi mejlar bara när en ny lägenhet matchar något du bevakar.</p>
+      <div class="plan-rows">
+        <div><b>400 kr per år</b><small>Spara 200 kr jämfört med tolv månader</small></div>
+        <div><b>50 kr per månad</b><small>Samma funktioner</small></div>
+      </div>
+      <p>Betalplanerna öppnar snart. Med gratiskontot ser du alla lediga lägenheter vi hittar.</p>
+      <p class="alt"><a class="link-btn" href="priser.html">Läs mer om planerna</a></p>`;
+    open();
+  }
+
+  function onWatch() {
+    if (!user) return showLogin('Logga in eller skapa ett konto för att bevaka sökningen.');
+    return hasPlan ? showSave() : showPlans();
+  }
+
   function showSave() {
     const f = HH.getFilters();
     const name = HHFilter.describe(f);
@@ -252,7 +272,7 @@
     $('#saveForm').addEventListener('submit', async e => {
       e.preventDefault();
       const { error } = await sb.from('saved_searches').insert({ name: $('#saveName').value.trim() || name, filters: f, email: user.email });
-      if (error) return toast(/Max 10/.test(error.message) ? 'Du kan ha max 10 bevakningar' : 'Kunde inte spara: ' + error.message);
+      if (error) { if (!/Betalplan krävs/.test(error.message)) return toast('Kunde inte spara: ' + error.message); await refresh(); return showPlans(); }
       await refresh();
       close();
       toast('Bevakningen är sparad. Vi mejlar när något nytt dyker upp!');
@@ -292,9 +312,13 @@
   }
 
   async function refresh() {
-    if (!user) { searches = []; } else {
-      const { data } = await sb.from('saved_searches').select('*').order('created_at', { ascending: false });
-      searches = data || [];
+    if (!user) { searches = []; hasPlan = false; } else {
+      const [w, p] = await Promise.all([
+        sb.from('saved_searches').select('*').order('created_at', { ascending: false }),
+        sb.from('subscriptions').select('plan,active_until').maybeSingle(),
+      ]);
+      searches = w.data || [];
+      hasPlan = !!p.data && (!p.data.active_until || Date.parse(p.data.active_until) > Date.now());
     }
     $('#accountLabel').textContent = user ? 'Mitt konto' : 'Logga in';
   }
@@ -309,10 +333,12 @@
     if (t.id === 'logout') { dlg.close(); await sb.auth.signOut(); toast('Du är utloggad'); return; }
     if (t.id === 'deleteAcc') return showDelete();
     if (t.id === 'saveCity') return saveCity();
+    if (t.id === 'seePlans') return showPlans();
     if (t.dataset.mode) return t.dataset.mode === 'reset' ? showReset() : showLogin(null, t.dataset.mode);
     const w = searches.find(x => x.id === (t.dataset.show || t.dataset.toggle || t.dataset.del));
     if (!w) return;
     if (t.dataset.show) { HH.applyFilters(w.filters); close(); }
+    if (t.dataset.toggle && !w.active && !hasPlan) return showPlans();
     if (t.dataset.toggle) { await sb.from('saved_searches').update({ active: !w.active }).eq('id', w.id); await refresh(); showWatches(); }
     if (t.dataset.del) { await sb.from('saved_searches').delete().eq('id', w.id); await refresh(); showWatches(); toast('Bevakningen är borttagen'); }
   });
@@ -345,9 +371,8 @@
     });
 
     $('#accountBtn').hidden = false;
-    $('#watchBtn').hidden = false;
     $('#accountBtn').addEventListener('click', () => user ? showWatches() : showLogin());
-    $('#watchBtn').addEventListener('click', () => user ? showSave() : showLogin('Logga in eller skapa ett konto för att bevaka sökningen.'));
+    for (const id of ['#watchBtn', '#watchEmpty']) { $(id).hidden = false; $(id).addEventListener('click', onWatch); }
   }
 
   start().catch(e => { console.error('Konto kunde inte startas', e); $('#liveText').textContent = 'Kunde inte ansluta just nu, ladda om sidan'; });

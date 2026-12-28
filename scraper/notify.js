@@ -54,7 +54,7 @@ async function main() {
   if (!ids.length) return console.log('Inga nya annonser – inga mejl.');
   const all = JSON.parse(fs.readFileSync(path.join(DATA, 'listings.json'), 'utf8')).listings;
   const fresh = all.filter(l => ids.includes(l.id));
-  const searches = await db('saved_searches?active=eq.true&select=*');
+  const searches = await db('rpc/searches_to_notify?select=*'); // bara aktiva bevakningar från konton med abonnemang
   let sent = 0;
   for (const s of searches) {
     let hits = fresh.filter(l => matches(l, s.filters));

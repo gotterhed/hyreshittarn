@@ -4,7 +4,7 @@
   "description": "Hämtar lediga hyresrätter från Örebros hyresvärdar till Hyreshittan",
   "scripts": {
     "scrape": "node run.js",
-    "test": "node test.js"
+    "test": "node test.js && node identity.test.js"
   },
   "dependencies": {
     "playwright": "^1.49.0"

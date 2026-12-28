@@ -164,7 +164,7 @@ module.exports = [
   { city: '*', id: 'rikshem', name: 'Rikshem', site: 'https://www.rikshem.se', type: 'generic', url: 'https://minasidor.rikshem.se/ledigt/lagenhet', loadMore: true },
   { city: '*', id: 'riksbyggen', name: 'Riksbyggen', site: 'https://www.riksbyggen.se', type: 'generic', url: 'https://www.riksbyggen.se/bostad/?choice=rent', paginate: true },
   { city: '*', id: 'kfastigheter', name: 'K-Fastigheter', site: 'https://www.k-fastigheter.se', type: 'generic', url: 'https://www.k-fastigheter.se/lediga-lagenheter/', scroll: true, loadMore: true },
-  { city: 'vasteras', id: 'bostadvasteras', name: 'Bostad Västerås', site: 'https://www.bostadvasteras.se', type: 'generic', url: 'https://minasidor.bostadvasteras.se/ledigt/lagenhet', loadMore: true, multiCity: true },
+  { city: 'vasteras', id: 'bostadvasteras', name: 'Bostad Västerås', site: 'https://www.bostadvasteras.se', type: 'generic', agent: true, url: 'https://minasidor.bostadvasteras.se/ledigt/lagenhet', loadMore: true, multiCity: true },
   { city: '*', id: 'bostjarnan', name: 'Bostjärnan', site: 'https://www.bostjarnan.se', type: 'generic', url: 'https://minasidor.bostjarnan.se/ledigt/lagenhet', loadMore: true },
   { city: '*', id: 'cafastigheter', name: 'CA Fastigheter', site: 'https://cafastigheter.se', type: 'generic', url: 'https://minasidor.cafastigheter.se/ledigt/lagenhet', loadMore: true },
   { city: '*', id: 'nivika', name: 'Nivika', site: 'https://nivika.se', type: 'generic', url: 'https://minasidor.nivika.se/ledigt/lagenhet', loadMore: true },

@@ -10,6 +10,7 @@ const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./pa
 const { findDistrict, detectCity } = require('./areas');
 const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor, notFound } = require('./geo');
 const { CITIES } = require('../site/cities');
+const { seed, track, uniqueCards, dedupe } = require('./identity');
 const { addStreetPhotos } = require('./streetview');
 
 // OSM district names: "Innerstaden" etc. Drop administrative suffixes so the filter chips stay short.
@@ -19,6 +20,7 @@ const DATA_DIR = path.join(__dirname, '..', 'site', 'data');
 const OUT = path.join(DATA_DIR, 'listings.json');
 const OUT_SOURCES = path.join(DATA_DIR, 'sources.json');
 const DETAIL_CACHE = path.join(__dirname, 'cache', 'details.json');
+const SEEN_CACHE = path.join(__dirname, 'cache', 'seen.json');
 const EXTRACT_SRC = fs.readFileSync(path.join(__dirname, 'extract.js'), 'utf8').replace(/if \(typeof module[\s\S]*$/, '');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -183,8 +185,14 @@ async function scrapePages(page, src) {
   const out = [];
   const seen = new Set();
   const visited = new Set([page.url()]);
+  const pagesSeen = new Set();
   const collect = async () => {
-    for (const c of await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern })) {
+    const cards = await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern });
+    // Sida 1 länkas ofta igen från sidnumren. Med länkar som byts vid varje laddning (?refid=) skulle den räknas dubbelt.
+    const sig = cards.map(c => c.text).join('\n--\n');
+    if (pagesSeen.has(sig)) return;
+    pagesSeen.add(sig);
+    for (const c of cards) {
       const k = (c.url || '') + '|' + c.text.slice(0, 80);
       if (!seen.has(k)) { seen.add(k); out.push({ card: c, extra: {} }); }
     }
@@ -239,7 +247,6 @@ async function main() {
   const only = process.argv.slice(2);
   const sources = only.length ? SOURCES.filter(s => only.includes(s.id)) : SOURCES;
   const prev = readJson(OUT, { listings: [] });
-  const prevById = new Map(prev.listings.map(l => [l.id, l]));
   const prevSources = readJson(OUT_SOURCES, { sources: [] });
   const detailCache = readJson(DETAIL_CACHE, {});
 
@@ -347,38 +354,24 @@ async function main() {
     if (listings.length < before) console.log(`cityStrict: tog bort ${before - listings.length} annonser utanför kommunen`);
   }
 
-  // Ids, dedupe (prefer the landlord's own site over marketplaces), first-seen tracking
-  const key = l => `${l.city}|${l.address.toLowerCase().replace(/[^a-z0-9åäö]/g, '')}|${l.rooms || ''}|${l.size ? Math.round(l.size) : ''}`;
-  const groups = new Map();
-  for (const l of listings) {
-    l.id = hash(`${l.source}|${l.url}|${key(l)}`);
-    if (!groups.has(key(l))) groups.set(key(l), []);
-    groups.get(key(l)).push(l);
-  }
-  const deduped = [];
-  for (const list of groups.values()) {
-    const own = list.filter(l => !l.via);
-    const market = list.filter(l => l.via);
-    const keep = own.length ? own : market.slice(0, 1);
-    const ids = new Set();
-    for (const l of keep) {
-      if (ids.has(l.id)) continue; ids.add(l.id);
-      if (own.length && market.length) l.alsoOn = market[0].via;
-      deduped.push(l);
-    }
-  }
-  const now = new Date().toISOString();
-  listings = deduped.map(l => ({ ...l, firstSeen: (prevById.get(l.id) || {}).firstSeen || now }));
-  listings.sort((a, b) => b.firstSeen.localeCompare(a.firstSeen) || (a.rent || 1e9) - (b.rent || 1e9));
-
   // Don't wipe a source that failed this run: keep its previous listings
   for (const s of status) {
-    if (!s.ok) {
-      const kept = prev.listings.filter(l => l.source === s.id);
-      listings.push(...kept);
-      s.count = kept.length; s.stale = true;
-    }
+    if (s.ok) continue;
+    const kept = prev.listings.filter(l => l.source === s.id);
+    listings.push(...kept.map(l => ({ ...l })));
+    s.count = kept.length; s.stale = true;
   }
+
+  // Id och "först sedd" (identity.js), sedan bort med dubbletter mellan källor.
+  const now = new Date().toISOString();
+  const memory = readJson(SEEN_CACHE, null) || seed(prev.listings, prev.updatedAt || now);
+  const before = listings.length;
+  listings = uniqueCards(listings);
+  const seen = track(listings, memory, now);
+  const agents = new Set(sources.filter(s => s.marketplace || s.agent).map(s => s.id));
+  listings = dedupe(listings, id => agents.has(id) ? 1 : 0);
+  console.log(`Dubbletter: tog bort ${before - listings.length} av ${before}`);
+  listings.sort((a, b) => b.firstSeen.localeCompare(a.firstSeen) || (a.rent || 1e9) - (b.rent || 1e9));
 
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(path.dirname(DETAIL_CACHE), { recursive: true });
@@ -386,6 +379,7 @@ async function main() {
   const live = new Set(listings.map(l => l.url));
   for (const u of Object.keys(detailCache)) if (!live.has(u)) delete detailCache[u];
   fs.writeFileSync(DETAIL_CACHE, JSON.stringify(detailCache));
+  fs.writeFileSync(SEEN_CACHE, JSON.stringify(seen));
   const mergedStatus = only.length ? [...prevSources.sources.filter(s => !only.includes(s.id)), ...status] : status;
   // Hyresvärdens annonsbild: bara adressen sparas, bilden visas direkt från hyresvärdens server (inga egna kopior).
   // Samma bild på flera annonser från samma källa är en logga eller standardbild, inte en bild på bostaden.
@@ -396,17 +390,13 @@ async function main() {
   await addStreetPhotos(listings.filter(l => !l.img));
   fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, cities: CITIES.map(c => c.id), count: listings.length, listings }, null, 1));
   // New listings this run (for notify.js). Empty on the very first run so nobody gets flooded.
-  const fresh = prev.listings.length ? listings.filter(l => l.firstSeen === now).map(l => l.id) : [];
+  const freshList = prev.listings.length ? listings.filter(l => l.firstSeen === now) : [];
+  const fresh = freshList.map(l => l.id);
   fs.writeFileSync(path.join(DATA_DIR, 'new.json'), JSON.stringify({ at: now, ids: fresh }));
-  console.log(`${fresh.length} new listings this run`);
+  const perSource = freshList.reduce((m, l) => { m[l.source] = (m[l.source] || 0) + 1; return m; }, {});
+  console.log(`${fresh.length} new listings this run ${JSON.stringify(perSource)}`);
   fs.writeFileSync(OUT_SOURCES, JSON.stringify({ updatedAt: now, sources: mergedStatus }, null, 1));
   console.log(`\n${listings.length} listings written to ${OUT}`);
-}
-
-function hash(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0).toString(36);
 }
 
 module.exports = { parseRooms, parseSize, parseRent, parseDate };

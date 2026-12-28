@@ -12,12 +12,10 @@
   const SNAPSHOT = !!window.HH_SNAPSHOT;
 
   const FAV_KEY = 'hh:favs';
-  const SEEN_KEY = 'hh:lastVisit';
   const STATE_KEY = 'hh:filters';
   const CITY_KEY = 'hh:city';
   const Cities = window.HHCities;
   const favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]'));
-  const lastVisit = +localStorage.getItem(SEEN_KEY) || 0;
 
   const defaults = () => ({ city: localStorage.getItem(CITY_KEY) || Cities.DEFAULT, q: '', types: [], zones: [], districts: [], rooms: [], rentMax: 25000, sizeMin: 0, sizeMax: 150, move: '', landlords: [], onlyNew: false, onlyFav: false, sort: 'new' });
   let S = Object.assign(defaults(), readHash() || JSON.parse(localStorage.getItem(STATE_KEY) || 'null') || {});
@@ -33,7 +31,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const roomKey = r => r == null ? null : (r >= 5 ? '5+' : String(Math.floor(r)));
   let BASE = 0; // first import: everything shares the earliest firstSeen and isn't "new"
-  const isNew = l => Date.parse(l.firstSeen) > BASE + 6e4 && Date.now() - Date.parse(l.firstSeen) < DAY;
+  const isNew = l => Date.parse(l.firstSeen) > BASE + 6e4 && Date.now() - Date.parse(l.firstSeen) < 2 * DAY; // "ny" i 48 timmar
   const hashStr = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) >>> 0;
   function moveDays(l) {
     if (!l.availableFrom || /omgående/i.test(l.availableFrom)) return 0;
@@ -135,7 +133,6 @@
   function card(l, i) {
     const badges = [];
     if (isNew(l)) badges.push('<span class="badge new">✨ Ny</span>');
-    else if (lastVisit && Date.parse(l.firstSeen) > Math.max(lastVisit, BASE + 6e4)) badges.push('<span class="badge new">Ny sedan sist</span>');
     if (l.type !== 'Lägenhet') badges.push(`<span class="badge ${l.type.toLowerCase()}">${l.type}</span>`);
     const facts = [l.rooms != null && `${String(l.rooms).replace('.', ',')} rum`, l.size != null && `${String(l.size).replace('.', ',')} m²`, niceDate(l.availableFrom) && `📅 ${niceDate(l.availableFrom)}`].filter(Boolean);
     const where = [l.district, l.zone !== 'Övrigt' && l.district !== l.zone ? l.zone : null].filter(Boolean).join(' · ');
@@ -170,7 +167,7 @@
     $('#applyCount').textContent = list.length;
     const nNew = list.filter(isNew).length;
     $('#newCount').hidden = !nNew;
-    $('#newCount').textContent = `${nNew} nya senaste dygnet`;
+    $('#newCount').textContent = `${nNew} nya senaste 48 h`;
     $('#empty').hidden = list.length > 0;
     renderFilters();
     renderActive();
@@ -319,7 +316,6 @@
   // account.js calls HH.setData(...) after login. Otherwise (artifact snapshot / no config) read the JSON files.
   const CFG = window.HH_CONFIG || {};
   const LOCKED = !SNAPSHOT && !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
-  let firstData = true;
   let lastUpdated = null;
   function setData(d) {
     lastUpdated = d.updatedAt;
@@ -329,7 +325,6 @@
     renderSources();
     updateLive(d.updatedAt);
     render();
-    if (firstData) { firstData = false; setTimeout(() => localStorage.setItem(SEEN_KEY, Date.now()), 5000); }
   }
   window.HH.setData = setData;
   window.HH.clearData = () => { DATA = []; render(); };

@@ -10,7 +10,7 @@ const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./pa
 const { findDistrict, detectCity } = require('./areas');
 const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor, notFound } = require('./geo');
 const { CITIES } = require('../site/cities');
-const { seed, track, uniqueCards, dedupe } = require('./identity');
+const { backdate, seed, track, uniqueCards, dedupe } = require('./identity');
 const { addStreetPhotos } = require('./streetview');
 
 // OSM district names: "Innerstaden" etc. Drop administrative suffixes so the filter chips stay short.
@@ -365,6 +365,7 @@ async function main() {
   // Id och "först sedd" (identity.js), sedan bort med dubbletter mellan källor.
   const now = new Date().toISOString();
   const memory = readJson(SEEN_CACHE, null) || seed(prev.listings, prev.updatedAt || now);
+  console.log(`Rättade "först sedd" för ${backdate(memory)} annonser`);
   const before = listings.length;
   listings = uniqueCards(listings);
   const seen = track(listings, memory, now);

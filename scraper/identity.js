@@ -88,4 +88,16 @@ function dedupe(listings, rank = () => 0) {
   return out;
 }
 
-module.exports = { homeKey, print, seed, track, uniqueCards, dedupe };
+// Engångsrättning: före 2026-12-28 22:45 fick en källas hela lista ny "först sedd" när sidan varit nere eller bytt länkar.
+// Minst fem annonser och en femtedel av källan i samma hämtning räknas därför inte som nya. Kan tas bort 2027.
+const FIXED = Date.parse('2026-12-28T22:44:00Z');
+function backdate(memory) {
+  const src = m => m.print.split('|')[0];
+  const count = f => memory.reduce((c, m) => c.set(f(m), (c.get(f(m)) || 0) + 1), new Map());
+  const all = count(src), batch = count(m => `${src(m)}|${m.first}`);
+  const wrong = memory.filter(m => Date.parse(m.first) < FIXED && batch.get(`${src(m)}|${m.first}`) >= Math.max(5, all.get(src(m)) / 5));
+  for (const m of wrong) m.first = new Date(Date.parse('2026-12-17T00:00:00Z')).toISOString();
+  return wrong.length;
+}
+
+module.exports = { backdate, homeKey, print, seed, track, uniqueCards, dedupe };

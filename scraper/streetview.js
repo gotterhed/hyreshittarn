@@ -1,5 +1,6 @@
 // Gatubilder från Mapillary (öppen licens CC BY-SA 4.0) till annonskorten.
-// Aldrig hyresvärdens bilder och aldrig Google: bara Mapillary-bilder tagna från gatan, där kameran pekar mot adressen.
+// Aldrig hyresvärdens bilder och aldrig Google: bara Mapillary-bilder tagna från gatan, där kameran pekar mot adressen
+// och där Mapillarys egen bildanalys hittar en byggnad som fyller en stor del av bilden. Hellre ingen bild än fel bild.
 // Bilden laddas ner och läggs på vår egen sajt (site/streetview/), så besökarnas webbläsare kontaktar aldrig Mapillary/Meta.
 // Kräver en Mapillary client token i MAPILLARY_TOKEN. Utan token används bara det som redan finns i cachen.
 const fs = require('fs');
@@ -10,12 +11,18 @@ const CACHE_FILE = path.join(CACHE_DIR, 'mapillary.json');
 const IMG_DIR = path.join(CACHE_DIR, 'streetview');
 const SITE_DIR = path.join(__dirname, '..', 'site', 'streetview');
 
-const MAX_LOOKUPS = +process.env.MAPILLARY_MAX || 400;   // nya uppslag per körning
+// Höjs när urvalsreglerna skärps: äldre cacheposter visas inte och prövas om.
+const RULES = 2;
+const MAX_LOOKUPS = +process.env.MAPILLARY_MAX || 1500;   // nya uppslag per körning
+const PARALLEL = 6;
 const RETRY_NONE_DAYS = 45;                               // adresser utan bild provas igen efter så här länge
 const FORGET_DAYS = 90;                                   // bilder som inte använts på så länge rensas
-const MAX_DIST = 70;                                      // meter mellan kamera och adress
-const MIN_DIST = 6;
-const MAX_ANGLE = 45;                                     // grader mellan kamerans riktning och riktningen mot huset
+const MAX_DIST = 45;                                      // meter mellan kamera och adress
+const MIN_DIST = 8;
+const MAX_ANGLE = 30;                                     // grader mellan kamerans riktning och riktningen mot huset
+const MIN_BUILDING = 0.25;                                // minst så stor del av bilden ska vara byggnad
+const MIN_BUILDING_CENTRE = 0.5;                          // ... och minst halva mittfältet (där huset ska stå)
+const CHECK_CANDIDATES = 5;                               // så många bästa kandidater per adress som bildanalyseras
 
 const DAY = 864e5;
 const R = 6371000;
@@ -35,9 +42,9 @@ function bearing([lat1, lon1], [lat2, lon2]) {
 
 const angleDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
-// Väljer den bild som bäst visar huset: nära, kameran pekar mot adressen, helst ny. Inga 360-bilder.
-function pickImage(images, target, now = Date.now()) {
-  let best = null;
+// Bilder sorterade efter hur bra de borde visa huset: nära, kameran pekar mot adressen, helst ny. Inga 360-bilder.
+function rankImages(images, target, now = Date.now()) {
+  const out = [];
   for (const im of images) {
     if (im.is_pano || !im.thumb_1024_url) continue;
     const g = (im.computed_geometry || im.geometry || {}).coordinates;
@@ -49,11 +56,91 @@ function pickImage(images, target, now = Date.now()) {
     const diff = angleDiff(heading, bearing(pos, target));
     if (diff > MAX_ANGLE) continue;
     const years = im.captured_at ? (now - im.captured_at) / (365 * DAY) : 10;
-    const score = dist + diff * 0.6 + years * 4;
-    if (!best || score < best.score) best = { im, score };
+    out.push({ im, score: dist + diff * 0.8 + years * 3 });
   }
-  return best && best.im;
+  return out.sort((a, b) => a.score - b.score).map(x => x.im);
 }
+const pickImage = (images, target, now) => rankImages(images, target, now)[0] || null;
+
+// ---------- Mapillarys segmentering: geometrin är en base64-kodad vector tile (MVT), extent 4096 ----------
+function decodeMvtRings(b64) {
+  const buf = Buffer.from(b64, 'base64');
+  const rings = [];
+  let extent = 4096;
+  const varint = (b, s) => { let r = 0, m = 1, p = s.p, c; do { c = b[p++]; r += (c & 0x7f) * m; m *= 128; } while (c & 0x80); s.p = p; return r; };
+  const fields = (b, start, end, cb) => {
+    const s = { p: start };
+    while (s.p < end) {
+      const key = varint(b, s), f = key >> 3, t = key & 7;
+      if (t === 0) cb(f, t, varint(b, s));
+      else if (t === 2) { const len = varint(b, s); cb(f, t, [s.p, s.p + len]); s.p += len; }
+      else if (t === 5) s.p += 4;
+      else if (t === 1) s.p += 8;
+      else throw new Error('okänd protobuf-typ');
+    }
+  };
+  fields(buf, 0, buf.length, (f, t, v) => {
+    if (f !== 3 || t !== 2) return; // layer
+    fields(buf, v[0], v[1], (lf, lt, lv) => {
+      if (lf === 5 && lt === 0) extent = lv;
+      if (lf !== 2 || lt !== 2) return; // feature
+      fields(buf, lv[0], lv[1], (ff, ft, fv) => {
+        if (ff !== 4 || ft !== 2) return; // geometry (packed)
+        const s = { p: fv[0] };
+        let x = 0, y = 0, ring = null;
+        while (s.p < fv[1]) {
+          const cmd = varint(buf, s), id = cmd & 7, n = cmd >> 3;
+          if (id === 7) { if (ring) rings.push(ring); ring = null; continue; }
+          for (let i = 0; i < n; i++) {
+            const dx = varint(buf, s), dy = varint(buf, s);
+            x += (dx >> 1) ^ -(dx & 1); y += (dy >> 1) ^ -(dy & 1);
+            if (id === 1) { if (ring) rings.push(ring); ring = []; }
+            ring.push([x, y]);
+          }
+        }
+        if (ring) rings.push(ring);
+      });
+    });
+  });
+  return { rings, extent };
+}
+
+// Andel av bilden (och av mittfältet, mittersta tredjedelen på bredden) som täcks av en polygon-uppsättning.
+// Räknas på ett rutnät, så hål och överlapp blir rätt.
+function coverage(polys, extent, grid = 64) {
+  let all = 0, mid = 0, midN = 0;
+  const inside = (px, py) => {
+    let c = false;
+    for (const { rings } of polys) for (const r of rings) {
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+        const [xi, yi] = r[i], [xj, yj] = r[j];
+        if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) c = !c;
+      }
+    }
+    return c;
+  };
+  for (let gy = 0; gy < grid; gy++) for (let gx = 0; gx < grid; gx++) {
+    const px = (gx + 0.5) * extent / grid, py = (gy + 0.5) * extent / grid;
+    const isMid = gx >= grid / 3 && gx < grid * 2 / 3;
+    if (isMid) midN++;
+    if (inside(px, py)) { all++; if (isMid) mid++; }
+  }
+  return { all: all / (grid * grid), mid: mid / midN };
+}
+
+const isBuilding = v => /^construction--structure--building/.test(v || '');
+
+async function buildingShare(id, token) {
+  const q = new URLSearchParams({ access_token: token, fields: 'value,geometry' });
+  const res = await fetch(`https://graph.mapillary.com/${id}/detections?${q}`);
+  if (!res.ok) throw new Error(`Mapillary detections ${res.status}`);
+  const { data = [] } = await res.json();
+  const polys = data.filter(d => isBuilding(d.value) && d.geometry).map(d => { try { return decodeMvtRings(d.geometry); } catch { return null; } }).filter(Boolean);
+  if (!polys.length) return { all: 0, mid: 0, analysed: data.length > 0 };
+  return { ...coverage(polys, polys[0].extent), analysed: true };
+}
+
+const showsHouse = s => s.all >= MIN_BUILDING && s.mid >= MIN_BUILDING_CENTRE;
 
 function bbox([lat, lon], m) {
   const dLat = m / 111320, dLon = m / (111320 * Math.cos(rad(lat)));
@@ -65,12 +152,16 @@ async function lookup(target, token) {
     access_token: token,
     fields: 'id,geometry,computed_geometry,compass_angle,computed_compass_angle,captured_at,creator,is_pano,thumb_1024_url',
     bbox: bbox(target, MAX_DIST),
-    limit: '200',
+    limit: '500',
   });
   const res = await fetch(`https://graph.mapillary.com/images?${q}`);
   if (!res.ok) throw new Error(`Mapillary ${res.status}`);
   const { data = [] } = await res.json();
-  return pickImage(data, target);
+  for (const im of rankImages(data, target).slice(0, CHECK_CANDIDATES)) {
+    const share = await buildingShare(im.id, token);
+    if (showsHouse(share)) return { im, share };
+  }
+  return null;
 }
 
 async function download(url, file) {
@@ -83,40 +174,53 @@ async function download(url, file) {
 }
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
+const keyOf = l => `${(+l.lat).toFixed(5)},${(+l.lon).toFixed(5)}`;
 
-// Sätter l.photo = { src, by, url, date } på annonser där det finns en passande gatubild.
+// Sätter l.photo = { src, by, url, date } på annonser där det finns en gatubild som visar ett hus.
 async function addStreetPhotos(listings, { token = process.env.MAPILLARY_TOKEN, now = Date.now() } = {}) {
   const cache = readJson(CACHE_FILE, {});
-  let lookups = 0, found = 0, errors = 0;
+  const valid = c => c && c.rules === RULES;
+  const stale = c => !valid(c) || (c.none && now - c.checked > RETRY_NONE_DAYS * DAY);
+
+  // Nya uppslag, flera samtidigt.
+  const todo = [...new Map(listings.filter(l => l.lat != null && l.lon != null && stale(cache[keyOf(l)])).map(l => [keyOf(l), l])).values()];
+  let lookups = 0, errors = 0;
+  if (token) {
+    const queue = todo.slice(0, MAX_LOOKUPS);
+    await Promise.all(Array.from({ length: PARALLEL }, async () => {
+      for (let l; (l = queue.shift()) && errors < 20;) {
+        const key = keyOf(l);
+        lookups++;
+        try {
+          const hit = await lookup([+l.lat, +l.lon], token);
+          if (hit) {
+            await download(hit.im.thumb_1024_url, path.join(IMG_DIR, `${hit.im.id}.jpg`));
+            cache[key] = {
+              id: String(hit.im.id),
+              by: (hit.im.creator && hit.im.creator.username) || null,
+              date: hit.im.captured_at ? new Date(hit.im.captured_at).toISOString().slice(0, 7) : null,
+              building: +hit.share.all.toFixed(2),
+              rules: RULES, checked: now,
+            };
+          } else cache[key] = { none: true, rules: RULES, checked: now };
+        } catch (e) {
+          errors++;
+          console.log(`Mapillary: ${l.address}: ${e.message}`);
+        }
+      }
+    }));
+  }
+
   fs.rmSync(SITE_DIR, { recursive: true, force: true });
   fs.mkdirSync(SITE_DIR, { recursive: true });
   const copied = new Set();
-
+  let found = 0;
   for (const l of listings) {
     delete l.photo;
     if (l.lat == null || l.lon == null) continue;
-    const key = `${(+l.lat).toFixed(5)},${(+l.lon).toFixed(5)}`;
-    let c = cache[key];
-    const stale = !c || (c.none && now - c.checked > RETRY_NONE_DAYS * DAY);
-    if (stale && token && lookups < MAX_LOOKUPS && errors < 5) {
-      lookups++;
-      try {
-        const im = await lookup([+l.lat, +l.lon], token);
-        if (im) {
-          await download(im.thumb_1024_url, path.join(IMG_DIR, `${im.id}.jpg`));
-          c = cache[key] = {
-            id: String(im.id),
-            by: (im.creator && im.creator.username) || null,
-            date: im.captured_at ? new Date(im.captured_at).toISOString().slice(0, 7) : null,
-            checked: now,
-          };
-        } else c = cache[key] = { none: true, checked: now };
-      } catch (e) {
-        errors++;
-        console.log(`Mapillary: ${l.address}: ${e.message}`);
-      }
-    }
-    if (!c || c.none) continue;
+    const key = keyOf(l);
+    const c = cache[key];
+    if (!valid(c) || c.none) continue; // bara bilder som klarat de nuvarande reglerna visas
     const file = path.join(IMG_DIR, `${c.id}.jpg`);
     if (!fs.existsSync(file)) { delete cache[key]; continue; } // bilden försvann ur cachen: hämtas igen nästa körning
     c.used = now;
@@ -125,14 +229,20 @@ async function addStreetPhotos(listings, { token = process.env.MAPILLARY_TOKEN, 
     found++;
   }
 
-  // Rensa: glöm gamla uppslag och ta bort bildfiler som ingen post längre pekar på.
-  for (const [k, c] of Object.entries(cache)) if (now - (c.used || c.checked || 0) > FORGET_DAYS * DAY) delete cache[k];
-  const keep = new Set(Object.values(cache).filter(c => !c.none).map(c => `${c.id}.jpg`));
+  // Rensa: glöm gamla uppslag och poster från äldre regler, och ta bort bildfiler som ingen post längre pekar på.
+  for (const [k, c] of Object.entries(cache)) {
+    if (now - (c.used || c.checked || 0) > FORGET_DAYS * DAY) delete cache[k];
+    else if (!valid(c) && !todo.length) delete cache[k];
+  }
+  const keep = new Set(Object.values(cache).filter(c => valid(c) && !c.none).map(c => `${c.id}.jpg`));
   if (fs.existsSync(IMG_DIR)) for (const f of fs.readdirSync(IMG_DIR)) if (!keep.has(f)) fs.rmSync(path.join(IMG_DIR, f));
 
   fs.mkdirSync(CACHE_DIR, { recursive: true });
   fs.writeFileSync(CACHE_FILE, JSON.stringify(cache));
-  console.log(`Gatubilder (Mapillary): ${found} annonser med bild, ${lookups} nya uppslag${token ? '' : ' (ingen MAPILLARY_TOKEN, bara cache)'}`);
+  const left = Math.max(0, todo.length - lookups);
+  console.log(`Gatubilder (Mapillary): ${found} annonser med bild, ${lookups} nya uppslag, ${left} kvar till nästa körning${token ? '' : ' (ingen MAPILLARY_TOKEN, bara cache)'}`);
+  const sample = [...copied].slice(0, 25);
+  if (sample.length) console.log(`Gatubilder, stickprov: ${sample.join(' ')}`);
 }
 
-module.exports = { addStreetPhotos, pickImage, bearing, distance };
+module.exports = { addStreetPhotos, pickImage, rankImages, decodeMvtRings, coverage, showsHouse, bearing, distance };

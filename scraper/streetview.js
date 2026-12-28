@@ -12,7 +12,7 @@ const IMG_DIR = path.join(CACHE_DIR, 'streetview');
 const SITE_DIR = path.join(__dirname, '..', 'site', 'streetview');
 
 // Höjs när urvalsreglerna skärps: äldre cacheposter visas inte och prövas om.
-const RULES = 2;
+const RULES = 3;
 const MAX_LOOKUPS = +process.env.MAPILLARY_MAX || 1500;   // nya uppslag per körning
 const PARALLEL = 6;
 const RETRY_NONE_DAYS = 45;                               // adresser utan bild provas igen efter så här länge
@@ -130,11 +130,14 @@ function coverage(polys, extent, grid = 64) {
 
 const isBuilding = v => /^construction--structure--building/.test(v || '');
 
+const STATS = { noImages: 0, noCandidates: 0, checked: 0, noDetections: 0, noBuilding: 0, tooSmall: 0, ok: 0, values: {}, shares: [] };
+
 async function buildingShare(id, token) {
   const q = new URLSearchParams({ access_token: token, fields: 'value,geometry' });
   const res = await fetch(`https://graph.mapillary.com/${id}/detections?${q}`);
   if (!res.ok) throw new Error(`Mapillary detections ${res.status}`);
   const { data = [] } = await res.json();
+  if (STATS.checked < 30) for (const d of data) STATS.values[d.value] = (STATS.values[d.value] || 0) + 1;
   const polys = data.filter(d => isBuilding(d.value) && d.geometry).map(d => { try { return decodeMvtRings(d.geometry); } catch { return null; } }).filter(Boolean);
   if (!polys.length) return { all: 0, mid: 0, analysed: data.length > 0 };
   return { ...coverage(polys, polys[0].extent), analysed: true };
@@ -157,9 +160,17 @@ async function lookup(target, token) {
   const res = await fetch(`https://graph.mapillary.com/images?${q}`);
   if (!res.ok) throw new Error(`Mapillary ${res.status}`);
   const { data = [] } = await res.json();
-  for (const im of rankImages(data, target).slice(0, CHECK_CANDIDATES)) {
+  if (!data.length) { STATS.noImages++; return null; }
+  const ranked = rankImages(data, target).slice(0, CHECK_CANDIDATES);
+  if (!ranked.length) { STATS.noCandidates++; return null; }
+  for (const im of ranked) {
     const share = await buildingShare(im.id, token);
-    if (showsHouse(share)) return { im, share };
+    STATS.checked++;
+    if (!share.analysed) STATS.noDetections++;
+    else if (!share.all) STATS.noBuilding++;
+    else STATS.shares.push(share);
+    if (showsHouse(share)) { STATS.ok++; return { im, share }; }
+    if (share.analysed && share.all) STATS.tooSmall++;
   }
   return null;
 }
@@ -241,6 +252,13 @@ async function addStreetPhotos(listings, { token = process.env.MAPILLARY_TOKEN, 
   fs.writeFileSync(CACHE_FILE, JSON.stringify(cache));
   const left = Math.max(0, todo.length - lookups);
   console.log(`Gatubilder (Mapillary): ${found} annonser med bild, ${lookups} nya uppslag, ${left} kvar till nästa körning${token ? '' : ' (ingen MAPILLARY_TOKEN, bara cache)'}`);
+  if (lookups) {
+    const q = (a, f) => a.length ? a.map(f).sort((x, y) => x - y).filter((_, i, arr) => [0.1, 0.25, 0.5, 0.75, 0.9].some(p => i === Math.floor(p * (arr.length - 1)))).map(v => v.toFixed(2)).join('/') : '-';
+    const top = Object.entries(STATS.values).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, n]) => `${k}:${n}`).join(' ');
+    console.log(`Gatubilder, statistik: inga bilder ${STATS.noImages}, inga kandidater ${STATS.noCandidates}, analyserade ${STATS.checked}, utan analys ${STATS.noDetections}, utan byggnad ${STATS.noBuilding}, för liten byggnad ${STATS.tooSmall}, godkända ${STATS.ok}`);
+    console.log(`Gatubilder, byggnadsandel hela bilden (10/25/50/75/90 %): ${q(STATS.shares, s => s.all)}, mittfältet: ${q(STATS.shares, s => s.mid)}`);
+    console.log(`Gatubilder, vanligaste klasser: ${top}`);
+  }
   const sample = [...copied].slice(0, 25);
   if (sample.length) console.log(`Gatubilder, stickprov: ${sample.join(' ')}`);
 }

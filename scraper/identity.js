@@ -22,7 +22,7 @@ function track(listings, memory, now) {
   const t = Date.parse(now);
   const kept = memory.filter(m => t - Date.parse(m.last) < REMEMBER);
   const byRaw = new Map();
-  for (const m of kept) { byRaw.set(m.id, m); byRaw.set(m.raw, m); }
+  for (const m of kept) for (const k of [m.id, m.raw]) if (!byRaw.has(k)) byRaw.set(k, m);
   const used = new Set();
   const rest = [];
   const take = (l, m) => { used.add(m); l.id = m.id; l.firstSeen = m.first; m.raw = l.raw; m.print = print(l); m.last = now; delete l.raw; };
@@ -48,16 +48,22 @@ function track(listings, memory, now) {
   return kept;
 }
 
-// Slår ihop dubbletter. Samma källa: bara exakt samma länk och uppgifter är en dubblett, för ett hus kan ha
-// flera likadana lediga lägenheter. Olika källor: visa så många som den källa som har flest, inte summan.
-// rank(source): lägre = hellre behålla (hyresvärdens egen sida före en förmedling).
+// Samma kort två gånger på en källas sidor. Körs före track, så att id:n inte byter plats.
+function uniqueCards(listings) {
+  const exact = new Set();
+  return listings.filter(l => {
+    const x = `${l.source}|${l.url}|${homeKey(l)}|${l.rent || ''}`;
+    return !exact.has(x) && exact.add(x);
+  });
+}
+
+// Samma lägenhet hos två källor: samma adress, rum och storlek, och hyran skiljer högst 2 % (eller saknas hos den ena).
+// Inom en källa rörs inget, för ett hus kan ha flera likadana lediga lägenheter.
+// rank(source): lägre = behålls hellre (hyresvärdens egen sida före en förmedling).
+const sameRent = (a, b) => !a || !b || Math.abs(a - b) <= 0.02 * Math.max(a, b);
 function dedupe(listings, rank = () => 0) {
   const groups = new Map();
-  const exact = new Set();
   for (const l of listings) {
-    const x = `${l.source}|${l.url}|${homeKey(l)}|${l.rent || ''}`;
-    if (exact.has(x)) continue;
-    exact.add(x);
     const k = homeKey(l);
     if (!groups.has(k)) groups.set(k, new Map());
     const g = groups.get(k);
@@ -69,11 +75,17 @@ function dedupe(listings, rank = () => 0) {
     const lists = [...g.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1].length - a[1].length).map(e => e[1]);
     const keep = lists[0].slice();
     for (const other of lists.slice(1)) {
-      other.forEach((l, i) => { if (i >= keep.length) keep.push(l); else if (l.firstSeen < keep[i].firstSeen) keep[i].firstSeen = l.firstSeen; });
+      const free = keep.slice();   // varje behållen annons kan bara motsvara en annons per källa
+      for (const l of other) {
+        const i = free.findIndex(k => sameRent(k.rent, l.rent));
+        if (i < 0) { keep.push(l); continue; }
+        const [k] = free.splice(i, 1);
+        if (l.firstSeen < k.firstSeen) k.firstSeen = l.firstSeen;
+      }
     }
     out.push(...keep);
   }
   return out;
 }
 
-module.exports = { homeKey, print, seed, track, dedupe };
+module.exports = { homeKey, print, seed, track, uniqueCards, dedupe };

@@ -10,7 +10,7 @@ const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./pa
 const { findDistrict, detectCity } = require('./areas');
 const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor, notFound } = require('./geo');
 const { CITIES } = require('../site/cities');
-const { seed, track, dedupe } = require('./identity');
+const { seed, track, uniqueCards, dedupe } = require('./identity');
 const { addStreetPhotos } = require('./streetview');
 
 // OSM district names: "Innerstaden" etc. Drop administrative suffixes so the filter chips stay short.
@@ -365,9 +365,10 @@ async function main() {
   // Id och "först sedd" (identity.js), sedan bort med dubbletter mellan källor.
   const now = new Date().toISOString();
   const memory = readJson(SEEN_CACHE, null) || seed(prev.listings, prev.updatedAt || now);
+  const before = listings.length;
+  listings = uniqueCards(listings);
   const seen = track(listings, memory, now);
   const agents = new Set(sources.filter(s => s.marketplace || s.agent).map(s => s.id));
-  const before = listings.length;
   listings = dedupe(listings, id => agents.has(id) ? 1 : 0);
   console.log(`Dubbletter: tog bort ${before - listings.length} av ${before}`);
   listings.sort((a, b) => b.firstSeen.localeCompare(a.firstSeen) || (a.rent || 1e9) - (b.rent || 1e9));

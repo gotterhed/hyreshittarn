@@ -2,7 +2,7 @@
 window.HH_CONFIG = {
   supabaseUrl: 'https://pspodizkefqrdodzqghp.supabase.co',
   supabaseAnonKey: '',  // fylls i automatiskt från GitHub-variabeln SUPABASE_ANON_KEY vid publicering
-  turnstileSiteKey: '',  // Cloudflare Turnstile (captcha), från GitHub-variabeln TURNSTILE_SITE_KEY. Tom = ingen captcha.
+  turnstileSiteKey: '0x4AAAAAAHFQQL5gKK_MbyHX',  // Cloudflare Turnstile (captcha), publik nyckel. GitHub-variabeln TURNSTILE_SITE_KEY ersätter den om den finns. Tom = ingen captcha.
   // Visas i integritetspolicyn
   controller: '',                   // personuppgiftsansvarig (ditt namn eller företagsnamn)
   contactEmail: '',                 // t.ex. kontakt@lagenhetsradarn.se

@@ -387,6 +387,11 @@ async function main() {
   const imgCount = new Map();
   for (const l of listings) if (l.img) imgCount.set(`${l.source}|${l.img}`, (imgCount.get(`${l.source}|${l.img}`) || 0) + 1);
   listings = listings.map(l => ({ ...l, img: l.img && imgCount.get(`${l.source}|${l.img}`) <= 2 ? l.img : null, city: l.city || 'orebro' }));
+  const withImg = listings.filter(l => l.img);
+  const imgBySource = {};
+  for (const l of withImg) imgBySource[l.source] = (imgBySource[l.source] || 0) + 1;
+  console.log(`Annonsbilder från hyresvärdarna: ${withImg.length} av ${listings.length} annonser (${Object.entries(imgBySource).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}:${n}`).join(' ')})`);
+  if (withImg.length) console.log(`Annonsbilder, stickprov: ${withImg.filter((_, i) => i % Math.ceil(withImg.length / 6) === 0).map(l => l.img).join(' ')}`);
   // Annonser utan egen bild: gatubild från Mapillary (CC BY-SA) utifrån adressens koordinater.
   await addStreetPhotos(listings.filter(l => !l.img));
   fs.writeFileSync(OUT, JSON.stringify({ updatedAt: now, cities: CITIES.map(c => c.id), count: listings.length, listings }, null, 1));

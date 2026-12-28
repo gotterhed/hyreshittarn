@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const SOURCES = process.env.SOURCES_FILE ? require(path.resolve(process.env.SOURCES_FILE)) : require('./sources');
 const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./parse');
 const { findDistrict, detectCity } = require('./areas');
-const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor } = require('./geo');
+const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor, notFound } = require('./geo');
 const { CITIES } = require('../site/cities');
 const { addStreetPhotos } = require('./streetview');
 
@@ -137,6 +137,15 @@ async function scrapeGeneric(page, src) {
   const seen = new Set();
   for (let p = 0; p < (src.nextButton ? 12 : 1); p++) {
     const cards = await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern });
+    // The landlord's own embed in an iframe (e.g. a Wix HTML block). Never a frame served by homeq.se.
+    if (src.embedFrame && p === 0) {
+      const re = new RegExp(src.embedFrame, 'i');
+      for (const f of page.frames()) {
+        if (f === page.mainFrame() || !re.test(f.url()) || /homeq\.se/i.test(f.url())) continue;
+        cards.push(...await extract(f, { cardSelector: src.cardSelector, linkPattern: src.linkPattern }).catch(() => []));
+      }
+      for (const c of cards) if (!c.url) c.url = src.url;
+    }
     let added = 0;
     for (const c of cards) {
       const k = (c.url || '') + '|' + c.text.slice(0, 80);
@@ -326,6 +335,15 @@ async function main() {
     else l.zone = 'Övrigt';
   }
   saveGeoCache();
+
+  // Sources with cityStrict: drop listings whose address doesn't exist in the city's kommun
+  // (used for landlords whose cards don't name the town).
+  const strict = new Set(sources.filter(s => s.cityStrict).map(s => s.id));
+  if (strict.size) {
+    const before = listings.length;
+    listings = listings.filter(l => !(strict.has(l.source) && notFound(l.address, l.city)));
+    if (listings.length < before) console.log(`cityStrict: tog bort ${before - listings.length} annonser utanför kommunen`);
+  }
 
   // Ids, dedupe (prefer the landlord's own site over marketplaces), first-seen tracking
   const key = l => `${l.city}|${l.address.toLowerCase().replace(/[^a-z0-9åäö]/g, '')}|${l.rooms || ''}|${l.size ? Math.round(l.size) : ''}`;

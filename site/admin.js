@@ -20,15 +20,31 @@
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { app.innerHTML = '<div class="center"><h2>Supabase saknas</h2><p>config.js saknar nycklar.</p></div>'; return; }
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true } });
 
+  // Captcha (Cloudflare Turnstile) när turnstileSiteKey finns, eftersom Supabase då kräver token vid inloggning.
+  let tsLoad = null;
+  const loadTurnstile = () => window.turnstile ? Promise.resolve(window.turnstile) : (tsLoad || (tsLoad = new Promise(res => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
+    s.onload = () => res(window.turnstile || null); s.onerror = () => { tsLoad = null; res(null); };
+    document.head.appendChild(s);
+  })));
+
   function loginView(msg) {
     app.innerHTML = `<div class="center"><h2>Logga in som admin</h2><p>${esc(msg || 'Använd samma konto som på Lägenhetsradarn.')}</p>
       <form id="f"><input type="email" id="e" placeholder="din@mejl.se" autocomplete="email" required>
       <input type="password" id="p" placeholder="Lösenord" autocomplete="current-password" required>
+      <div id="cap" style="margin:8px 0"></div>
       <div class="err" id="er"></div><button style="width:100%">Logga in</button></form></div>`;
+    let token, wid;
+    if (cfg.turnstileSiteKey) loadTurnstile().then(ts => {
+      if (ts && $('#cap')) wid = ts.render($('#cap'), { sitekey: cfg.turnstileSiteKey, language: 'sv', callback: t => { token = t; }, 'expired-callback': () => { token = undefined; } });
+    });
     $('#f').addEventListener('submit', async e => {
       e.preventDefault();
-      const { error } = await sb.auth.signInWithPassword({ email: $('#e').value.trim(), password: $('#p').value });
-      if (error) $('#er').textContent = 'Fel mejl eller lösenord.'; else load();
+      if (cfg.turnstileSiteKey && !token) { $('#er').textContent = 'Vänta tills säkerhetskontrollen är klar.'; return; }
+      const { error } = await sb.auth.signInWithPassword({ email: $('#e').value.trim(), password: $('#p').value, options: { captchaToken: token } });
+      token = undefined; if (window.turnstile && wid !== undefined) window.turnstile.reset(wid);
+      if (error) $('#er').textContent = /captcha/i.test(error.message || '') ? 'Säkerhetskontrollen misslyckades. Försök igen.' : 'Fel mejl eller lösenord.'; else load();
     });
   }
 

@@ -43,6 +43,13 @@ async function geocode(address, cityId = 'orebro') {
   }
 }
 
+// True when the address was looked up in the city's kommun and not found (cached miss).
+function notFound(address, cityId = 'orebro') {
+  if (!address) return false;
+  const k = (cityId === 'orebro' ? '' : `${cityId}|`) + address.toLowerCase().trim();
+  return k in cache && cache[k] === null;
+}
+
 function zoneFromPoint(lat, lon, noCentre, cityId = 'orebro') {
   const city = getCity(cityId);
   const [clat, clon] = city.center;
@@ -63,7 +70,7 @@ function saveGeoCache() {
   fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 1));
 }
 
-module.exports = { geocode, zoneFromPoint, saveGeoCache };
+module.exports = { geocode, zoneFromPoint, saveGeoCache, notFound };
 
 
 // ---------- ÖBO:s stadsdelar (polygoner från ÖBO:s karta "Våra stadsdelar") ----------

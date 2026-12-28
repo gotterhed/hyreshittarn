@@ -15,6 +15,7 @@ const cases=[
  {title:'',text:'Studievägen 18 lgh 1103\nSt Katarina studentboende\nInflyttning: 1 feb. 2027\n5784 kr/månad\n30 m 2\n1 rum\n2 trappor\nStudentbostad'},
  {title:'Sturegatan 38, lgh 1201, 2ROK i Örebro',text:'Sturegatan 38, lgh 1201, 2ROK i Örebro',detail:'Antal rum: 2 ROKYta: 80 kvm Vån: 2 tr.Hiss: NejBalkong: NejInflytt: 1 januari eller enligt ÖK.-27Månadshyra: 11. 120 kr'},
  {title:'',text:'Örebro, Örebro\nSörbyängsvägen 33E\n10 814 kr/mån\nInflytt: 2027-01-01\n2 rum • 64m2'},
+ {title:'',text:'3 ROK\t80 kvm\t13 776:-\t2027-04\t3\t33A-1301\tKlostergatan 33A, Örebro\tNyproduktion'},
  {title:'',text:'Lägenhet · , Örebro C\nGrubbensgatan 4 Lgh 1301\nGrubbensgatan 4, Söder\n1 rum och kök\n51 m²\nVåning 3\n8 125 kr/mån\nTillträde 2027-02-01'},
 ];
 for(const c of cases) console.log(JSON.stringify(parseCard(c,S,{detailText:c.detail})));

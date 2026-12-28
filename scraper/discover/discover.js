@@ -17,6 +17,11 @@ const BAD_RE = /lokal|parkering|garage|förråd|kontor|facebook|instagram|linked
 async function open(page, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  // Bot check pages ("Ett ögonblick bara…") usually pass by themselves after a few seconds.
+  for (let i = 0; i < 3 && /ett ögonblick|just a moment|verifieras|checking your browser/i.test(await page.title().catch(() => '') + ' ' + await page.evaluate(() => document.body.innerText.slice(0, 200)).catch(() => '')); i++) {
+    await sleep(5000);
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  }
   for (const label of ['Avvisa alla', 'Neka alla', 'Avvisa', 'Neka', 'Tillåt endast nödvändiga', 'Endast nödvändiga', 'Acceptera nödvändiga', 'Godkänn nödvändiga']) {
     const b = page.getByRole('button', { name: label, exact: true }).first();
     if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 2000 }).catch(() => {}); await sleep(300); break; }
@@ -35,9 +40,15 @@ async function analyse(page, cand) {
       && parseCard(card, { id: 'x', name: cand.name, city: c, url: page.url() }, {})).length;
   }
   const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ')).catch(() => '');
+  // Where does the page get its listings from? (HomeQ iframe/script/links are reported, never read.)
+  const embeds = await page.evaluate(() => ({
+    iframes: [...document.querySelectorAll('iframe[src]')].map(f => { try { return new URL(f.src).hostname; } catch (e) { return ''; } }).filter(Boolean),
+    homeqScripts: [...document.querySelectorAll('script[src]')].filter(x => /homeq/i.test(x.src)).length,
+    homeqLinks: [...document.querySelectorAll('a[href*="homeq"]')].length,
+  })).catch(() => ({}));
   return {
     url: page.url(), title: (await page.title().catch(() => '')).slice(0, 80), cards: cards.length, mat, parsed: perCity,
-    momentum: /\/market\/residential/.test(page.url()) || mat > 0, chars: text.length,
+    momentum: /\/market\/residential/.test(page.url()) || mat > 0, chars: text.length, ...embeds,
     sample: cards.slice(0, 2).map(c => (c.text || '').replace(/\s+/g, ' ').slice(0, 150)),
     head: cards.length ? undefined : text.slice(0, 200),
   };

@@ -104,6 +104,7 @@ jobs:
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           CONTROLLER: ${{ vars.CONTROLLER }}
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL || 'kontakt@lagenhetsradarn.se' }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: |
           node -e '
             const fs = require("fs"), f = "site/config.js";
@@ -112,6 +113,7 @@ jobs:
             set("supabaseAnonKey", process.env.SUPABASE_ANON_KEY);
             set("controller", process.env.CONTROLLER);
             set("contactEmail", process.env.CONTACT_EMAIL);
+            set("turnstileSiteKey", process.env.TURNSTILE_SITE_KEY);
             fs.writeFileSync(f, s);'
 
       - uses: actions/upload-pages-artifact@v3

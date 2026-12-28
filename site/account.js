@@ -37,9 +37,9 @@
       <h1>Alla lediga hyresrätter. <em>En radar.</em></h1>
       <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar 80+ hyresvärdar i sex städer åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
       <ul class="pitch-list">
+        <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig så fort en ny lägenhet matchar.</span></li>
         <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>Alla hyresvärdar i din stad i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>
         <li><b>⚡ Uppdateras varje timme</b><span>Radarn sveper hela dygnet, så du ser nya lägenheter innan de hunnit få hundratals anmälningar.</span></li>
-        <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig så fort en ny lägenhet matchar.</span></li>
         <li><b>🗺️ Filter och karta</b><span>Sök på stadsdel, gata eller hyresvärd och se allt på kartan.</span></li>
         <li><b>👉 Direkt till intresseanmälan</b><span>Varje annons länkar rakt till hyresvärdens egen sida, där du anmäler intresse.</span></li>
       </ul>
@@ -99,7 +99,7 @@
       <p class="alt">${signup
         ? 'Har du redan ett konto? <button class="link-btn" data-mode="login">Logga in</button>'
         : 'Ny här? <button class="link-btn" data-mode="signup">Skapa konto</button> · <button class="link-btn" data-mode="reset">Glömt lösenordet?</button>'}</p>`;
-    body.innerHTML = locked ? `<div class="landing">${PITCH}<div class="landing-auth">${form}</div></div>` : form;
+    body.innerHTML = locked ? `<div class="landing">${PITCH}<div class="landing-auth">${form}<p class="landing-links"><a href="om-oss.html">Om oss</a> <a href="priser.html">Priser</a></p></div></div>` : form;
     open();
     const err = m => { const e = $('#authErr'); e.textContent = m; e.hidden = !m; };
     const cap = captcha($('#authCaptcha'));
@@ -204,6 +204,7 @@
     body.innerHTML = `
       <h2>Mitt konto</h2>
       <p>Inloggad som <b>${esc(user.email)}</b>.</p>
+      <p>Just nu ingår allt gratis. <a href="priser.html">Se planerna</a></p>
       <div class="account-city">
         <label class="city-field">Min stad
           <select id="myCity" aria-label="Min stad">

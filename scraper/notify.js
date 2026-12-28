@@ -50,14 +50,15 @@ async function main() {
   }
   // Lagringstid enligt integritetspolicyn (24 mån utan inloggning)
   await db('rpc/cleanup_inactive', { method: 'POST', body: '{}' }).catch(e => console.error('cleanup:', e.message));
-  const { ids } = JSON.parse(fs.readFileSync(path.join(DATA, 'new.json'), 'utf8'));
-  if (!ids.length) return console.log('Inga nya annonser – inga mejl.');
   const all = JSON.parse(fs.readFileSync(path.join(DATA, 'listings.json'), 'utf8')).listings;
-  const fresh = all.filter(l => ids.includes(l.id));
+  // Allt som dykt upp senaste dygnet, inte bara i den här hämtningen: misslyckas ett mejl går det i nästa körning.
+  // Tabellen notified ser till att samma annons aldrig mejlas två gånger.
+  const fresh = all.filter(l => Date.now() - Date.parse(l.firstSeen) < 24 * 36e5);
+  if (!fresh.length) return console.log('Inga nya annonser – inga mejl.');
   const searches = await db('rpc/searches_to_notify?select=*'); // bara aktiva bevakningar från konton med abonnemang
-  let sent = 0;
+  let sent = 0, failed = 0;
   for (const s of searches) {
-    let hits = fresh.filter(l => matches(l, s.filters));
+    let hits = fresh.filter(l => Date.parse(l.firstSeen) > Date.parse(s.created_at) && matches(l, s.filters));
     if (!hits.length) continue;
     const done = await db(`notified?search_id=eq.${s.id}&listing_id=in.(${hits.map(h => `"${h.id}"`).join(',')})&select=listing_id`);
     const doneIds = new Set(done.map(d => d.listing_id));
@@ -75,12 +76,13 @@ async function main() {
         headers: { 'List-Unsubscribe': `<${SITE_URL.replace(/\/$/, '')}/#avsluta-${s.unsub_token}>` },
       }),
     });
-    if (!res.ok) { console.error(`Mejl till bevakning ${s.id} misslyckades: ${res.status} ${await res.text()}`); continue; }
+    if (!res.ok) { console.error(`Mejl till bevakning ${s.id} misslyckades: ${res.status} ${await res.text()}`); failed++; continue; }
     await db('notified', { method: 'POST', body: JSON.stringify(hits.map(h => ({ search_id: s.id, listing_id: h.id }))), headers: { Prefer: 'resolution=ignore-duplicates' } });
     await db(`saved_searches?id=eq.${s.id}`, { method: 'PATCH', body: JSON.stringify({ last_notified_at: new Date().toISOString() }) });
     sent++;
   }
-  console.log(`${fresh.length} nya annonser, ${searches.length} bevakningar, ${sent} mejl skickade.`);
+  console.log(`${fresh.length} nya annonser, ${searches.length} bevakningar, ${sent} mejl skickade, ${failed} misslyckade.`);
+  if (failed) process.exitCode = 1;
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

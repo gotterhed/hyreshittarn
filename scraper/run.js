@@ -185,8 +185,14 @@ async function scrapePages(page, src) {
   const out = [];
   const seen = new Set();
   const visited = new Set([page.url()]);
+  const pagesSeen = new Set();
   const collect = async () => {
-    for (const c of await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern })) {
+    const cards = await extract(page, { cardSelector: src.cardSelector, linkPattern: src.linkPattern });
+    // Sida 1 länkas ofta igen från sidnumren. Med länkar som byts vid varje laddning (?refid=) skulle den räknas dubbelt.
+    const sig = cards.map(c => c.text).join('\n--\n');
+    if (pagesSeen.has(sig)) return;
+    pagesSeen.add(sig);
+    for (const c of cards) {
       const k = (c.url || '') + '|' + c.text.slice(0, 80);
       if (!seen.has(k)) { seen.add(k); out.push({ card: c, extra: {} }); }
     }

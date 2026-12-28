@@ -41,6 +41,12 @@ jobs:
           if [ "$MODE" = "run" ]; then
             SKIP_GEOCODE=${SKIP_GEOCODE:-} node run.js $ARGS
             node -e 'const d=require("../site/data/listings.json");const by={};for(const l of d.listings){const k=l.city+"/"+(l.district||"-")+"/"+l.zone;by[k]=(by[k]||0)+1};console.log(JSON.stringify(by,null,0));for(const l of d.listings.slice(0,400))console.log("L "+JSON.stringify(l))'
+          elif [ "$MODE" = "twice" ]; then
+            # Samma källor två gånger i rad: allt som räknas som nytt andra gången har ett instabilt id.
+            export SKIP_GEOCODE=1
+            node run.js $ARGS > /dev/null; cp ../site/data/listings.json /tmp/first.json
+            node run.js $ARGS | tail -8
+            node dev-diff.js /tmp/first.json ../site/data/listings.json
           else
             node discover/discover.js $ARGS
           fi

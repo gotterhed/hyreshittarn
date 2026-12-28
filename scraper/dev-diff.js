@@ -13,3 +13,17 @@ for (const s of Object.keys(per(fresh))) {
   for (const x of fresh.filter(y => y.source === s).slice(0, 4)) console.log(`+ ${s} ${show(x)}`);
   for (const x of gone.filter(y => y.source === s).slice(0, 4)) console.log(`- ${s} ${show(x)}`);
 }
+
+// Möjliga dubbletter mellan källor: samma gata och nummer hos två källor i samma stad.
+const street = x => `${x.city}|${String(x.address).toLowerCase().replace(/(\d)\s*[a-zåäö]?\b.*$/, '$1')}`;
+const g = {};
+for (const x of b) (g[street(x)] = g[street(x)] || []).push(x);
+const pairs = {}, ex = {};
+for (const list of Object.values(g)) {
+  const src = [...new Set(list.map(x => x.source))].sort();
+  if (src.length < 2) continue;
+  const k = src.join('+'); pairs[k] = (pairs[k] || 0) + 1;
+  if ((ex[k] = ex[k] || []).length < 3) ex[k].push(list.slice(0, 6).map(x => `${x.source}: ${x.address} ${x.rooms}r ${x.size}m2 ${x.rent}kr ${x.availableFrom}`));
+}
+console.log('Samma adress hos flera källor', JSON.stringify(pairs));
+for (const [k, v] of Object.entries(ex)) for (const e of v) console.log(`= ${k} ${JSON.stringify(e)}`);

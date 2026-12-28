@@ -71,7 +71,7 @@ window.HH_CONFIG = {
 
 ## Gatubilder från Mapillary
 
-Annonskorten visar en gatubild av huset från [Mapillary](https://www.mapillary.com), där bilderna har öppen licens (CC BY-SA 4.0). Hyresvärdens bilder och Google används aldrig. `scraper/streetview.js` letar upp en bild tagen 8–45 meter från adressen där kameran pekar mot huset och där Mapillarys bildanalys hittar en byggnad som fyller minst en fjärdedel av bilden och halva mittfältet. Bilder som bara visar träd, gata eller parkering sorteras bort. Den laddas ner och läggs den på sajten under `streetview/`. Varje bild visar fotografens namn, Mapillary och licensen, med länk till originalet. Där ingen bild finns visas ikonen som förut.
+Annonskorten visar en gatubild av huset från [Mapillary](https://www.mapillary.com), där bilderna har öppen licens (CC BY-SA 4.0). Hyresvärdens bilder och Google används aldrig. `scraper/streetview.js` letar upp en bild tagen 8–45 meter från adressen där kameran pekar mot huset och där Mapillarys bildanalys hittar en byggnad som fyller minst 15 % av bilden och 35 % av mittfältet. Bilder som bara visar träd, gata eller parkering sorteras bort. Den laddas ner och läggs den på sajten under `streetview/`. Varje bild visar fotografens namn, Mapillary och licensen, med länk till originalet. Där ingen bild finns visas ikonen som förut.
 
 1. Logga in på https://www.mapillary.com/dashboard/developers och tryck **Register application** (namn t.ex. Lägenhetsradarn, inga särskilda behörigheter behövs).
 2. Kopiera **Client Token** (börjar med `MLY|`).

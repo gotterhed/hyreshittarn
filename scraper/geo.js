@@ -78,6 +78,23 @@ const OBO_KML = 'https://www.google.com/maps/d/kml?mid=17IYDubXgTYme6OqqXtMR-2Dp
 const AREAS_FILE = path.join(__dirname, 'cache', 'obo-areas.json');
 let AREAS = null;
 
+// Hur örebroare själva delar in stadsdelarna. Följer inte alltid kompassen: t.ex. Vasastan och
+// Vivalla ligger nordväst om centrum men räknas till Väster.
+const OBO_ZONES = {
+  'Centrum': 'Centrum',
+  'Norr': 'Norr', 'Lillån': 'Norr', 'Ölmbrotorp': 'Norr',
+  'Vasastan': 'Väster', 'Vivalla': 'Väster', 'Baronbackarna': 'Väster', 'Varberga': 'Väster',
+  'Markbacken': 'Väster', 'Björkhaga': 'Väster', 'Oxhagen': 'Väster', 'Västhaga': 'Väster',
+  'Grönsångaregatan': 'Väster', 'Tengvallsgatan': 'Väster', 'Rosta/Stjärnhusen': 'Väster', 'Örnsro': 'Väster',
+  'Öster': 'Öster', 'Näsby': 'Öster', 'Almby': 'Öster',
+  'Tybble': 'Söder', 'Sörbyängen': 'Söder', 'Ladugårdsängen': 'Söder', 'Brickebacken': 'Söder',
+  'Halltorpsvägen': 'Söder', 'Lindhult/Strömstorp': 'Söder', 'Adolf Mörners Plan': 'Söder',
+  'Restalundsvägen': 'Söder', 'Studentcity': 'Söder', 'Campus': 'Söder',
+  'Garphyttan': 'Ytterområden', 'Latorp': 'Ytterområden', 'Asker': 'Ytterområden', 'Brevens Bruk': 'Ytterområden',
+  'Glanshammar': 'Ytterområden', 'Hampetorp': 'Ytterområden', 'Kilsmo': 'Ytterområden', 'Odensbacken': 'Ytterområden',
+  'Vintrosa': 'Ytterområden', 'Mellösa': 'Ytterområden',
+};
+
 function parseKml(kml) {
   const areas = [];
   for (const pm of kml.split('<Placemark>').slice(1)) {
@@ -101,12 +118,12 @@ async function loadAreas() {
   } catch (e) {
     try { AREAS = JSON.parse(fs.readFileSync(AREAS_FILE, 'utf8')); } catch { AREAS = []; }
   }
-  // Väderstreck per stadsdel utifrån stadsdelens mittpunkt (Centrum = Centrum)
+  // Väderstreck per stadsdel: lokal indelning i första hand (OBO_ZONES), annars mittpunktens väderstreck.
   for (const a of AREAS) {
     const pts = a.polys.flat();
     a.lat = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     a.lon = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    a.zone = a.name === 'Centrum' ? 'Centrum' : zoneFromPoint(a.lat, a.lon, true);
+    a.zone = OBO_ZONES[a.name] || (a.name === 'Centrum' ? 'Centrum' : zoneFromPoint(a.lat, a.lon, true));
   }
   return AREAS;
 }
@@ -136,3 +153,4 @@ function areaFor(lat, lon) {
 module.exports.loadAreas = loadAreas;
 module.exports.areaFor = areaFor;
 module.exports.parseKml = parseKml;
+module.exports.OBO_ZONES = OBO_ZONES;

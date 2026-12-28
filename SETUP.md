@@ -79,6 +79,15 @@ Annonskorten visar en gatubild av huset från [Mapillary](https://www.mapillary.
 
 Utan token körs allt som vanligt, bara utan nya bilder.
 
+## Google Street View (reserv)
+
+Där Mapillary saknar en bild som visar huset visar korten en bild från Google Street View Static API. Googles villkor gör att bilden inte får sparas hos oss. Den hämtas direkt från Google i besökarens webbläsare och visas bara på korten, aldrig i kartvyn. Google väljer närmaste panorama inom 50 meter och riktar kameran mot adressen. Finns inget panorama visas ikonen.
+
+1. Skapa ett projekt i Google Cloud Console, lägg in ett betalkort och aktivera **Street View Static API**.
+2. Skapa en API-nyckel. Begränsa den till webbplatserna `https://lagenhetsradarn.se/*` och `https://www.lagenhetsradarn.se/*` och till API:t Street View Static API.
+3. Sätt ett tak under **APIs & Services → Street View Static API → Quotas**: *Requests per day* = 330. Då stannar det inom de 10 000 gratisbilderna i månaden. Lägg gärna också en budgetvarning på 1 USD under Billing.
+4. Lägg nyckeln som GitHub-*variabel* (inte secret) `GOOGLE_MAPS_KEY`. Den hamnar i `config.js` och är publik, vilket är meningen med en webbläsarnyckel.
+
 ## Integritet (GDPR)
 
 `site/integritet.html` är integritetspolicyn. Fyll i `controller` (ditt namn eller företag) och `contactEmail` i `site/config.js` så visas de i policyn. Samtycke loggas med version och tidpunkt på kontot, konton kan raderas av användaren själv och inaktiva konton raderas efter 24 månader.

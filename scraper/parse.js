@@ -16,7 +16,7 @@ function firstValid(t, res, ok) {
 }
 
 function parseRooms(t) {
-  const r = firstValid(t, [/rum\s*:\s*(\d+(?:[.,]5)?)/i, /antal rum\s*:?\s*(\d+(?:[.,]5)?)/i, /(\d+(?:[.,]5)?)\s*(?:r\.?\s?o\.?\s?k\.?v?|rok|rkv|rk\b|r&k|rum)/i], v => v > 0 && v <= 10);
+  const r = firstValid(t, [/\brum\s+(\d+(?:[.,]5)?)\s*r\.?o\.?k/i, /rum\s*:\s*(\d+(?:[.,]5)?)/i, /antal rum\s*:?\s*(\d+(?:[.,]5)?)/i, /(\d+(?:[.,]5)?)\s*(?:r\.?\s?o\.?\s?k\.?v?|rok|rkv|rk\b|r&k|rum)/i], v => v > 0 && v <= 10);
   if (r != null) return r;
   let m = t.match(/\b(ett|en|två|tre|fyra|fem|sex)\s+rum/i);
   if (m) return WORDNUM[m[1].toLowerCase()];
@@ -31,12 +31,14 @@ function parseSize(t) {
 
 function parseRent(t) {
   const cands = [];
-  const re1 = /(?:hyra|månadshyra|periodhyra|kr\/mån)[^\d\n]{0,25}(\d{1,2}[\s\u00a0.]{0,2}\d{3})(?:[.,]\d{1,2})?/gi;
+  const re1 = /(?:hyra|månadshyra|periodhyra|kr\/mån)[^\d\n]{0,25}(\d{1,2}[\s\u00a0.]{0,2}\d{3})(?!\d|-\d)(?:[.,]\d{1,2})?/gi;
   const re2 = /(\d{1,2}[\s\u00a0.]?\d{3})(?:[.,]\d{1,2})?\s*(?:kr|:-|sek)/gi;
   let m;
   while ((m = re1.exec(t))) cands.push(m[1]);
   while ((m = re2.exec(t))) cands.push(m[1]);
-  for (const c of cands) {
+  // "Ny hyra från 2027" är ett årtal: prövas sist.
+  const year = c => /^20[23]\d$/.test(c);
+  for (const c of [...cands.filter(c => !year(c)), ...cands.filter(year)]) {
     const v = num(c.replace(/\./g, ''));
     if (v >= 1500 && v <= 60000) return Math.round(v);
   }
@@ -44,7 +46,7 @@ function parseRent(t) {
 }
 
 function parseDate(t) {
-  if (/omgående|ledig nu|snarast|direkt/i.test(t)) return 'Omgående';
+  if (/omgående|ledig nu|snarast|(?<!lägenhet |bostad )direkt/i.test(t)) return 'Omgående';
   let m = t.match(/(20\d{2})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
   // Bara år och månad, t.ex. "2027-04" (Görtz): räknas som den 1:a i månaden
@@ -75,9 +77,9 @@ function parseAddress(title, text) {
   for (const cand of [title, ...text.split('\n')]) {
     if (!cand) continue;
     const line = cand.replace(/^(ledig(t)?|lägenhet|bostad)\s*[·:–-]?\s*/i, '').replace(/^\d+(?:[.,]5)?\s*[-–]?\s*r\.?o\.?k\.?\s*[-–:]?\s*/i, '');
-    if (/kr|kvm|m²|hyra|storlek|våning|inflytt|tillträde/i.test(line) && !/gatan|vägen|gränd|allé|torg|backe|plan|stigen|parken/i.test(line)) continue;
+    if (/kr|kvm|m²|hyra|storlek|våning|inflytt|tillträde|tillgänglig/i.test(line) && !/gatan|vägen|gränd|allé|torg|backe|plan|stigen|parken/i.test(line)) continue;
     const m = line.match(STREET);
-    if (m && !/^(Våning|Rum|Lgh|Objekt|Plan|Vån|Storlek|Hyra|Antal)\b/i.test(m[1])) return clean(m[1]);
+    if (m && !/^(Våning|Tillgänglig|Rum|Lgh|Objekt|Plan|Vån|Storlek|Hyra|Antal)\b/i.test(m[1])) return clean(m[1]);
   }
   return null;
 }
@@ -127,7 +129,7 @@ function parseCard(card, source, extra = {}) {
     rent,
     availableFrom: parseDate(head) || parseDate(text),
     type: parseType(head, extra.sourceType || source.listingType),
-    url: card.url || extra.pageUrl || source.url,
+    url: (/\.(pdf|png|jpe?g|webp)(\?|$)/i.test(card.url || '') ? null : card.url) || extra.pageUrl || source.url, // planritningar är inte annonsen
     img: source.noImages ? null : cleanImg(card.img),
     snippet: snippet(card.text),
   };

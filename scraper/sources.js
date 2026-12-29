@@ -156,6 +156,56 @@ module.exports = [
   { city: 'goteborg', id: 'heimstaden-gbg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('göteborg')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
 
   // =====================================================================================================
+  // Växjö
+  // =====================================================================================================
+  { city: 'vaxjo', id: 'boplatsvaxjo', name: 'Växjöbostäder och Vidingehem', site: 'https://www.boplats.vaxjo.se', type: 'momentum', url: 'https://minasidor.vidingehem.se/market/residential' },
+  { city: 'vaxjo', id: 'cartagena', name: 'CartagenaHem', site: 'https://cartagenahem.se', type: 'generic', url: 'https://cartagenahem.se/bli-hyresgast/lediga-hyreslagenheter-vaxjo/', textMustMatch: 'tillträde' },
+  { city: 'vaxjo', id: 'famera', name: 'Famera Fastigheter', site: 'https://famera.se', type: 'generic', url: 'https://famera.se/lediga-lagenheter' },
+  { city: 'vaxjo', id: 'nordiccare', name: 'Nordiccare', site: 'https://www.nordiccare.se', type: 'generic', url: 'https://www.nordiccare.se/' },
+  { city: 'vaxjo', id: 'rappe', name: 'Rappe Fastigheter', site: 'https://rappefastigheter.com', type: 'generic', url: 'https://rappefastigheter.com/category/lagenheter/' },
+  { city: 'vaxjo', id: 'jesab', name: 'Sundbergs Fastigheter', site: 'https://www.jesab.se', type: 'generic', url: 'https://www.jesab.se/' },
+  { city: 'vaxjo', id: 'heimstaden-vxo', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('växjö')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
+  // Norrköping
+  // =====================================================================================================
+  { city: 'norrkoping', id: 'hyresbostader', name: 'Hyresbostäder i Norrköping', site: 'https://hyresbostader.se', type: 'generic', url: 'https://hyresbostader.se/sok-ledigt/', paginate: true, scroll: true, loadMore: true },
+  { city: 'norrkoping', id: 'westerberg', name: 'Westerberg Fastigheter', site: 'https://www.westerbergfastigheter.se', type: 'generic', url: 'https://www.westerbergfastigheter.se/lediga-lagenheter/', scroll: true },
+  { city: 'norrkoping', id: 'bergco', name: 'Berg & Co', site: 'https://www.bergfastighet.se', type: 'generic', url: 'https://www.bergfastighet.se/lediga-bostader', scroll: true },
+  { city: 'norrkoping', id: 'eklof', name: 'Eklöf Fastigheter', site: 'https://ekloffastigheter.com', type: 'generic', url: 'https://ekloffastigheter.com/lediga-lagenheter/', scroll: true },
+  { city: 'norrkoping', id: 'estateconcierge', name: 'Estate Concierge', site: 'https://www.estateconcierge.se', type: 'generic', url: 'https://www.estateconcierge.se/lediga-bostader', scroll: true },
+  { city: 'norrkoping', id: 'ggfastigheter', name: 'Gunnar Gunnarssons Fastigheter', site: 'https://www.ggfastigheter.se', type: 'generic', url: 'https://www.ggfastigheter.se/homeq/', scroll: true },
+  { city: 'norrkoping', id: 'hembygden', name: 'Hembygden', site: 'https://www.hembygden.se', type: 'generic', url: 'https://www.hembygden.se/hitta-ledigt/lediga-bostader', scroll: true },
+  { city: 'norrkoping', id: 'novafastighet', name: 'Nova Fastighetsförvaltning', site: 'https://www.novafastighet.se', type: 'generic', url: 'https://www.novafastighet.se/lediga-lagenheter/' },
+  { city: 'norrkoping', id: 'prio', name: 'Prio Fastigheter', site: 'https://prio.se', type: 'generic', url: 'https://prio.se/ledigt/' },
+  { city: 'norrkoping', id: 'soderstaden', name: 'Söderstaden', site: 'https://soderstaden.se', type: 'generic', url: 'https://soderstaden.se/ledigt-just-nu/', scroll: true },
+  { city: 'norrkoping', id: 'teas', name: 'TEA Fastigheter', site: 'https://www.teasfastigheter.se', type: 'generic', url: 'https://www.teasfastigheter.se/ledigalagenheter/' },
+  { city: 'norrkoping', id: 'wibrant', name: 'Wibrant Fastigheter', site: 'https://www.wibrantfastigheter.se', type: 'generic', url: 'https://www.wibrantfastigheter.se/ledigt.html', scroll: true },
+  { city: 'norrkoping', id: 'heimstaden-nkpg', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('norrköping')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
+  // Borås
+  // =====================================================================================================
+  { city: 'boras', id: 'bostaderiboras', name: 'Bostäder i Borås', site: 'https://www.bostaderiboras.se', type: 'generic', url: 'https://www.bostaderiboras.se/sok-ledigt/lediga-lagenheter/', paginate: true, scroll: true, loadMore: true },
+  { city: 'boras', id: '44an', name: '44:an Förvaltning', site: 'https://www.44an.se', type: 'generic', url: 'https://www.44an.se/lediga-hyreslagenheter/', scroll: true },
+  { city: 'boras', id: 'l2fastigheter', name: 'L2 Fastigheter', site: 'https://www.l2fastigheter.se', type: 'generic', url: 'https://www.l2fastigheter.se/lediga-bostader/', scroll: true },
+  { city: 'boras', id: 'larssons', name: 'Larssons Fastigheter', site: 'https://www.larssonsfastigheter.se', type: 'generic', url: 'https://www.larssonsfastigheter.se/' },
+  { city: 'boras', id: 'pulsen', name: 'Pulsen Fastigheter', site: 'https://www.pulsenfastigheter.se', type: 'generic', url: 'https://www.pulsenfastigheter.se/lagenheter/', scroll: true },
+  { city: 'boras', id: 'willhem-boras', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/Boras/', multiCity: true, scroll: true, loadMore: true },
+  { city: 'boras', id: 'heimstaden-boras', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('borås')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
+  // Halmstad
+  // =====================================================================================================
+  { city: 'halmstad', id: 'hfab', name: 'Halmstads Fastighets AB (HFAB)', site: 'https://www.hfab.se', type: 'generic', url: 'https://www.hfab.se/hitta-ledigt/lediga-lagenheter/', paginate: true, scroll: true, loadMore: true },
+  { city: 'halmstad', id: 'aspen', name: 'Aspen Fastigheter', site: 'https://www.aspenfastigheter.se', type: 'generic', url: 'https://www.aspenfastigheter.se/' },
+  { city: 'halmstad', id: 'capella', name: 'Capella Fastigheter', site: 'https://www.capellafastigheter.se', type: 'generic', url: 'https://www.capellafastigheter.se/featured-lagenhet-1-annons/' },
+  { city: 'halmstad', id: 'fastighetsstaden', name: 'Fastighetsstaden', site: 'https://fastighetsstaden.se', type: 'generic', url: 'https://fastighetsstaden.se/lediga-lagenheter/', scroll: true },
+  { city: 'halmstad', id: 'halmstadbo', name: 'Halmstadbo', site: 'https://halmstadbo.com', type: 'generic', url: 'https://halmstadbo.com/lediga-lagenheter-halmstad/', scroll: true },
+  { city: 'halmstad', id: 'willhem-halmstad', name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: 'https://www.willhem.se/sok-bostad/Halmstad/', multiCity: true, scroll: true, loadMore: true },
+  { city: 'halmstad', id: 'heimstaden-halmstad', name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc('halmstad')}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
+
+  // =====================================================================================================
   // Hyresvärdar med flera orter på samma sida: varje annons placeras i den stad den nämner.
   // =====================================================================================================
   { city: '*', id: 'trollangen', name: 'Trollängen Bostad', site: 'https://www.trollangen.se', type: 'generic', url: 'https://www.trollangen.se/vara-bostader/' },
@@ -184,6 +234,11 @@ module.exports = [
   { city: '*', id: 'fortinova', name: 'Fortinova', site: 'https://www.fortinova.se', type: 'generic', url: 'https://www.fortinova.se/lediga-lagenheter/', scroll: true, loadMore: true },
   { city: '*', id: 'vasterstaden', name: 'Västerstaden', site: 'https://www.vasterstaden.se', type: 'generic', url: 'https://www.vasterstaden.se/bostader/', scroll: true },
   { city: '*', id: 'ffastighet', name: 'FF Fastighetsservice', site: 'https://ff-fastighetsservice.se', type: 'generic', url: 'https://ff-fastighetsservice.se/tjanster/ledigalagenheter/' },
+  { city: '*', id: 'sveafastigheter', name: 'Sveafastigheter', site: 'https://sveafastigheter.se', type: 'generic', url: 'https://sveafastigheter.se/se-alla-lediga-lagenheter-for-uthyrning', scroll: true, loadMore: true },
+  { city: '*', id: 'poefastigheter', name: 'P&E Fastigheter', site: 'https://poefastigheter.se', type: 'generic', url: 'https://poefastigheter.se/lagenheter/', scroll: true, loadMore: true },
+  { city: '*', id: 'crendo', name: 'Crendo', site: 'https://crendo.se', type: 'generic', url: 'https://crendo.se/lediga-lagenheter/', scroll: true },
+  { city: '*', id: 'franshill', name: 'Franshill', site: 'https://www.franshill.se', type: 'generic', url: 'https://www.franshill.se/hyresledigt/lagenhet/', scroll: true },
+  { city: '*', id: 'pahlsson', name: 'Påhlsson Fastigheter', site: 'https://pahlssonfast.se', type: 'generic', url: 'https://pahlssonfast.se/lediga-lagenheter' },
   // Botrygg och Lundbergs har egna Örebrokällor ovan; här tas övriga städer.
   { city: '*', id: 'botrygg-ovriga', name: 'Botrygg', site: 'https://www.botrygg.se', type: 'momentum', url: 'https://kundsidor.botrygg.se/market/residential', skipCities: ['orebro'] },
   { city: '*', id: 'lundbergs-ovriga', name: 'Lundbergs Fastigheter', site: 'https://www.lundbergsfastigheter.se', type: 'generic', url: 'https://www.lundbergsfastigheter.se/lediga-lagenheter', scroll: true, skipCities: ['orebro'] },

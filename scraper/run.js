@@ -10,7 +10,7 @@ const { parseCard, parseRooms, parseSize, parseRent, parseDate } = require('./pa
 const { findDistrict, detectCity } = require('./areas');
 const { geocode, zoneFromPoint, saveGeoCache, loadAreas, areaFor, notFound } = require('./geo');
 const { CITIES } = require('../site/cities');
-const { backdate, seed, track, uniqueCards, dedupe } = require('./identity');
+const { backdate, seed, settle, track, uniqueCards, dedupe } = require('./identity');
 const { addStreetPhotos } = require('./streetview');
 
 // OSM district names: "Innerstaden" etc. Drop administrative suffixes so the filter chips stay short.
@@ -369,6 +369,9 @@ async function main() {
   const before = listings.length;
   listings = uniqueCards(listings);
   const seen = track(listings, memory, now);
+  // En källa som just lagts till: hela dess lista är inte nyinkommen, så inga "ny"-märken eller bevakningsmejl för den.
+  const known = new Set(prevSources.sources.map(s => s.id));
+  if (known.size) settle(listings, seen, new Set(sources.filter(s => !known.has(s.id)).map(s => s.id)), now);
   const agents = new Set(sources.filter(s => s.marketplace || s.agent).map(s => s.id));
   listings = dedupe(listings, id => agents.has(id) ? 1 : 0);
   console.log(`Dubbletter: tog bort ${before - listings.length} av ${before}`);

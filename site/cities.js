@@ -41,6 +41,30 @@
       exclude: [],
       towns: ['karlstad', 'skåre', 'vålberg', 'molkom', 'ulvsby', 'väse', 'edsvalla', 'skattkärr', 'alster', 'blombacka', 'vallargärdet'],
     },
+    {
+      id: 'vaxjo', name: 'Växjö', kommun: 'Växjö kommun', center: [56.8790, 14.8059], centreKm: 1.1, outerKm: 6,
+      match: ['växjö', 'vaxjo', 'lammhult', 'ingelstad', 'rottne'],
+      exclude: [],
+      towns: ['växjö', 'vaxjo', 'lammhult', 'ingelstad', 'rottne', 'braås', 'gemla', 'åryd', 'furuby', 'värends nöbbele', 'åby', 'tävelsås', 'öja', 'ör'],
+    },
+    {
+      id: 'norrkoping', name: 'Norrköping', kommun: 'Norrköpings kommun', center: [58.5909, 16.1903], centreKm: 1.2, outerKm: 7,
+      match: ['norrköping', 'norrkoping', 'kolmården', 'krokek', 'skärblacka', 'svärtinge', 'kimstad'],
+      exclude: [],
+      towns: ['norrköping', 'norrkoping', 'kolmården', 'krokek', 'skärblacka', 'svärtinge', 'kimstad', 'åby', 'jursla', 'vånga', 'östra husby', 'arkösund', 'norsholm', 'strömsfors'],
+    },
+    {
+      id: 'boras', name: 'Borås', kommun: 'Borås kommun', center: [57.7210, 12.9401], centreKm: 1.1, outerKm: 6,
+      match: ['borås', 'boras', 'fristad', 'viskafors', 'sandared', 'dalsjöfors'],
+      exclude: [],
+      towns: ['borås', 'boras', 'fristad', 'viskafors', 'sandared', 'dalsjöfors', 'sandhult', 'rångedala', 'gånghester', 'brämhult', 'rydboholm', 'kinnarumma', 'svaneholm', 'målsryd', 'äspered', 'bredared', 'borgstena', 'sparsör', 'frufällan'],
+    },
+    {
+      id: 'halmstad', name: 'Halmstad', kommun: 'Halmstads kommun', center: [56.6739, 12.8573], centreKm: 1.1, outerKm: 6,
+      match: ['halmstad', 'oskarström', 'tylösand'],
+      exclude: [],
+      towns: ['halmstad', 'oskarström', 'tylösand', 'getinge', 'harplinge', 'steninge', 'kvibille', 'trönninge', 'eldsberga', 'fyllinge', 'åled', 'simlångsdalen', 'gullbrandstorp', 'haverdal', 'frösakull', 'holm', 'snöstorp'],
+    },
   ];
   const byId = Object.fromEntries(CITIES.map(c => [c.id, c]));
   const api = { CITIES, byId, get: id => byId[id] || byId.orebro, DEFAULT: 'orebro' };

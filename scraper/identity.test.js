@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { backdate, track, uniqueCards, dedupe, seed } = require('./identity');
+const { backdate, settle, track, uniqueCards, dedupe, seed } = require('./identity');
 const L = (o = {}) => ({ source: 'a', city: 'orebro', address: 'Storgatan 1', rooms: 2, size: 50, rent: 7000, url: 'https://a/1', ...o });
 const at = h => new Date(Date.UTC(2027, 0, 1) + h * 36e5).toISOString();
 const run = (mem, list, h) => { const m = track(list, mem, at(h)); return [m, list.filter(l => l.firstSeen === at(h)).length]; };
@@ -28,4 +28,9 @@ const mk = (src, n, first) => Array.from({ length: n }, (_, i) => ({ id: src + f
 const old = '2026-12-28T15:08:00.000Z', mem = [...mk('hel', 20, old), ...mk('stor', 60, '2026-12-20T00:00:00.000Z'), ...mk('stor', 6, old)];
 backdate(mem); assert.ok(mem.filter(m => m.print[0] === 'h').every(m => m.first < '2026-12-18')); assert.equal(mem.filter(m => m.first === old).length, 6);
 assert.equal(backdate(mk('ny', 20, at(0))), 0);
+// En nytillagd källas första lista är inte ny, men det som kommer därefter är det.
+const s1 = [L({ source: 'nykälla' }), L()]; let sm = track(s1, [], at(0)); settle(s1, sm, new Set(['nykälla']), at(0));
+assert.deepEqual(s1.map(l => l.firstSeen === at(0)), [false, true]);
+const s2 = [L({ source: 'nykälla' }), L({ source: 'nykälla', url: 'https://a/9', address: 'Storgatan 9' })]; track(s2, sm, at(1));
+assert.deepEqual(s2.map(l => l.firstSeen === at(1)), [false, true]);
 console.log('identity: ok');

@@ -35,7 +35,7 @@
     <section class="pitch" tabindex="-1" autofocus>
       <span class="pitch-kicker">📡 Titta gratis på lediga hyresrätter</span>
       <h1>Alla lediga hyresrätter. <em>En radar.</em></h1>
-      <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar 80+ hyresvärdar i sex städer åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
+      <p class="pitch-lead">Sluta jaga lägenheter på trettio olika hemsidor. Lägenhetsradarn bevakar 100+ hyresvärdar i tio städer åt dig, samlar alla lediga hyresrätter på ett ställe och säger till direkt när något nytt dyker upp som passar dig.</p>
       <ul class="pitch-list">
         <li><b>🔔 Mejl när rätt bostad dyker upp</b><span>Spara område, maxhyra, storlek och antal rum. Vi mejlar dig när en ny lägenhet matchar en sökning du bevakar. Ingår i betalplanerna.</span></li>
         <li><b>🏢 Alla hyresvärdar på ett ställe</b><span>Alla hyresvärdar i din stad i samma lista. Inga fler flikar, inga fler inloggningar.</span></li>

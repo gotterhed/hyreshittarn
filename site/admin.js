@@ -15,7 +15,7 @@
     return `${Math.round(m / 1440)} d sedan`;
   };
   const mins = m => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
-  const CITY = { orebro: 'Örebro', linkoping: 'Linköping', goteborg: 'Göteborg', jonkoping: 'Jönköping', vasteras: 'Västerås', karlstad: 'Karlstad', 'okänd': 'Okänd' };
+  const CITY = { orebro: 'Örebro', linkoping: 'Linköping', goteborg: 'Göteborg', jonkoping: 'Jönköping', vasteras: 'Västerås', karlstad: 'Karlstad', vaxjo: 'Växjö', norrkoping: 'Norrköping', boras: 'Borås', halmstad: 'Halmstad', 'okänd': 'Okänd' };
 
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { app.innerHTML = '<div class="center"><h2>Supabase saknas</h2><p>config.js saknar nycklar.</p></div>'; return; }
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true } });

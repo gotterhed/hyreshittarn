@@ -40,7 +40,7 @@ jobs:
           echo "mode=$MODE args=$ARGS"
           if [ "$MODE" = "run" ]; then
             SKIP_GEOCODE=${SKIP_GEOCODE:-} node run.js $ARGS
-            node -e 'const d=require("../site/data/listings.json");const by={};for(const l of d.listings){const k=l.city+"/"+(l.district||"-")+"/"+l.zone;by[k]=(by[k]||0)+1};console.log(JSON.stringify(by,null,0));for(const l of d.listings.slice(0,400))console.log("L "+JSON.stringify(l))'
+            node -e 'const d=require("../site/data/listings.json");const by={};for(const l of d.listings){const k=l.city+"/"+(l.district||"-")+"/"+l.zone;by[k]=(by[k]||0)+1};console.log(JSON.stringify(by,null,0));for(const l of d.listings.slice(0,1500))console.log("L "+JSON.stringify(l))'
           elif [ "$MODE" = "twice" ]; then
             # Samma källor två gånger i rad (ARGS tomt = alla): inget borde räknas som nytt andra gången.
             export SKIP_GEOCODE=1

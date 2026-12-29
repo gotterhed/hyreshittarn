@@ -48,6 +48,15 @@ function track(listings, memory, now) {
   return kept;
 }
 
+// Första hämtningen från en ny källa: annonserna låg ute redan innan vi började läsa, så de räknas inte som nya.
+function settle(listings, memory, newSources, now) {
+  const first = new Date(Date.parse(now) - 72 * HOUR).toISOString();
+  const ids = new Set();
+  for (const l of listings) if (newSources.has(l.source) && l.firstSeen === now) { l.firstSeen = first; ids.add(l.id); }
+  for (const m of memory) if (ids.has(m.id)) m.first = first;
+  return ids.size;
+}
+
 // Samma kort två gånger på en källas sidor. Körs före track, så att id:n inte byter plats.
 function uniqueCards(listings) {
   const exact = new Set();
@@ -100,4 +109,4 @@ function backdate(memory) {
   return wrong.length;
 }
 
-module.exports = { backdate, homeKey, print, seed, track, uniqueCards, dedupe };
+module.exports = { backdate, homeKey, print, seed, settle, track, uniqueCards, dedupe };

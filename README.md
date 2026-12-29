@@ -1,6 +1,6 @@
 # Lägenhetsradarn 📡🏠
 
-Alla lediga hyresrätter i Örebro, Linköping, Göteborg, Jönköping, Västerås och Karlstad på ett ställe.
+Alla lediga hyresrätter i Örebro, Linköping, Göteborg, Jönköping, Västerås, Karlstad, Växjö, Norrköping, Borås och Halmstad på ett ställe.
 Lägenhetsradarn läser av de kommunala bostadsbolagen och städernas privata hyresvärdar löpande och visar annonserna i en enkel, filtrerbar portal med direktlänkar
 till hyresvärdens egen intresseanmälan.
 

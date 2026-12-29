@@ -31,7 +31,7 @@ function parseSize(t) {
 
 function parseRent(t) {
   const cands = [];
-  const re1 = /(?:hyra|månadshyra|periodhyra|kr\/mån)[^\d\n]{0,25}(\d{1,2}[\s\u00a0.]{0,2}\d{3})(?:[.,]\d{1,2})?/gi;
+  const re1 = /(?:hyra|månadshyra|periodhyra|kr\/mån)[^\d\n]{0,25}(\d{1,2}[\s\u00a0.]{0,2}\d{3})(?!\d|-\d)(?:[.,]\d{1,2})?/gi;
   const re2 = /(\d{1,2}[\s\u00a0.]?\d{3})(?:[.,]\d{1,2})?\s*(?:kr|:-|sek)/gi;
   let m;
   while ((m = re1.exec(t))) cands.push(m[1]);
@@ -75,9 +75,9 @@ function parseAddress(title, text) {
   for (const cand of [title, ...text.split('\n')]) {
     if (!cand) continue;
     const line = cand.replace(/^(ledig(t)?|lägenhet|bostad)\s*[·:–-]?\s*/i, '').replace(/^\d+(?:[.,]5)?\s*[-–]?\s*r\.?o\.?k\.?\s*[-–:]?\s*/i, '');
-    if (/kr|kvm|m²|hyra|storlek|våning|inflytt|tillträde/i.test(line) && !/gatan|vägen|gränd|allé|torg|backe|plan|stigen|parken/i.test(line)) continue;
+    if (/kr|kvm|m²|hyra|storlek|våning|inflytt|tillträde|tillgänglig/i.test(line) && !/gatan|vägen|gränd|allé|torg|backe|plan|stigen|parken/i.test(line)) continue;
     const m = line.match(STREET);
-    if (m && !/^(Våning|Rum|Lgh|Objekt|Plan|Vån|Storlek|Hyra|Antal)\b/i.test(m[1])) return clean(m[1]);
+    if (m && !/^(Våning|Tillgänglig|Rum|Lgh|Objekt|Plan|Vån|Storlek|Hyra|Antal)\b/i.test(m[1])) return clean(m[1]);
   }
   return null;
 }

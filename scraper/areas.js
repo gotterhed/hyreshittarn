@@ -17,7 +17,9 @@ const { CITIES, get: getCity } = require('../site/cities');
 const OTHER_TOWNS = ['kumla', 'hallsberg', 'nora', 'karlskoga', 'lindesberg', 'askersund', 'fjugesta', 'arboga', 'laxå', 'degerfors', 'hällefors', 'kopparberg', 'frövi', 'pålsboda', 'vretstorp', 'västerås', 'eskilstuna', 'göteborg', 'stockholm', 'uppsala', 'lund', 'malmö', 'knivsta', 'karlstad', 'umeå', 'växjö', 'ystad', 'järfälla', 'partille', 'helsingborg', 'kungsbacka', 'borås', 'trollhättan', 'uddevalla', 'katrineholm', 'köping', 'norrköping', 'linköping', 'jönköping', 'mariestad', 'skövde', 'hjo', 'sala', 'gävle', 'sundsvall', 'luleå', 'trelleborg', 'kristianstad', 'karlskrona', 'landskrona', 'södertälje', 'nyköping', 'strängnäs', 'tranås', 'markaryd', 'vingåker', 'hallstahammar', 'kungsör', 'storå', 'guldsmedshyttan', 'hjulsjö', 'ramsberg', 'kil', 'kristinehamn',
   'mölndal', 'kungälv', 'lerum', 'härryda', 'alingsås', 'stenungsund', 'öckerö', 'motala', 'mjölby', 'finspång', 'åtvidaberg', 'söderköping',
   'nässjö', 'värnamo', 'vetlanda', 'habo', 'mullsjö', 'gislaved', 'enköping', 'surahammar', 'fagersta', 'arvika', 'säffle', 'grums', 'hammarö',
-  'forshaga', 'munkfors', 'filipstad', 'torsby', 'sunne', 'ulricehamn', 'växjö', 'kalmar', 'halmstad', 'varberg', 'lidköping', 'vänersborg', 'tranås', 'eksjö', 'gnosjö'];
+  'forshaga', 'munkfors', 'filipstad', 'torsby', 'sunne', 'ulricehamn', 'växjö', 'kalmar', 'halmstad', 'varberg', 'lidköping', 'vänersborg', 'tranås', 'eksjö', 'gnosjö',
+  'alvesta', 'ljungby', 'älmhult', 'tingsryd', 'lessebo', 'hovmantorp', 'emmaboda', 'åseda', 'oskarshamn', 'nybro', 'valdemarsvik', 'kinna', 'svenljunga', 'tranemo', 'bollebygd', 'herrljunga', 'vårgårda',
+  'laholm', 'falkenberg', 'hyltebruk', 'båstad', 'ängelholm', 'hässleholm', 'klippan', 'skara', 'falköping', 'bromölla', 'eslöv', 'färjestaden', 'gotland', 'visby'];
 
 function norm(s) { return (s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
 const wordRe = w => new RegExp(`(^|[^a-zåäö])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-zåäö]|$)`, 'i');

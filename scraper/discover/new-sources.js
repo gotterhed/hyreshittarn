@@ -1,11 +1,107 @@
-// Källor för kartläggningen av nya städer: alla rikskällor plus de stora värdarnas stadssidor.
+// Källutkast för nya städer (omgång 7, 2026-12-29): det som omgång 6 hittade, i samma format som sources.js.
+// Körs med SOURCES_FILE=discover/new-sources.js och node -r ./discover/new-cities.js.
 const { NEW } = require('./new-cities');
 const enc = encodeURIComponent;
-const ascii = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const G = (city, id, name, url, extra = {}) => ({ city, id, name, site: new URL(url).origin, type: /market\/residential/.test(url) ? 'momentum' : /realportal/.test(url) ? 'realportal' : 'generic', url, scroll: true, loadMore: /ledigt\/(lagenhet|bostad|studentlagenhet)/.test(url) || undefined, ...extra });
+const willhem = { halmstad: 'Halmstad', boras: 'Boras', skovde: 'Skovde', eskilstuna: 'Eskilstuna', helsingborg: 'Helsingborg', trollhattan: 'Trollhattan' };
 module.exports = [
   ...require('../sources').filter(s => s.city === '*'),
-  ...NEW.flatMap(c => [
-    { city: c.id, id: `willhem-${c.id}`, name: 'Willhem', site: 'https://www.willhem.se', type: 'generic', url: `https://www.willhem.se/sok-bostad/${ascii(c.name)}/`, multiCity: true, scroll: true, loadMore: true },
-    { city: c.id, id: `heimstaden-${c.id}`, name: 'Heimstaden', site: 'https://heimstaden.com/se/', type: 'generic', url: `https://heimstaden.com/se/sok-lagenhet/?text=${enc(c.name.toLowerCase())}&display_mode=picture`, multiCity: true, scroll: true, loadMore: true },
-  ]),
+  ...Object.entries(willhem).map(([c, n]) => G(c, `willhem-${c}`, 'Willhem', `https://www.willhem.se/sok-bostad/${n}/`, { multiCity: true, loadMore: true })),
+  ...NEW.map(c => G(c.id, `heimstaden-${c.id}`, 'Heimstaden', `https://heimstaden.com/se/sok-lagenhet/?text=${enc(c.name.toLowerCase())}&display_mode=picture`, { multiCity: true, loadMore: true })),
+  // Flera orter
+  G('*', 'sveafastigheter', 'Sveafastigheter', 'https://sveafastigheter.se/se-alla-lediga-lagenheter-for-uthyrning', { loadMore: true }),
+  G('*', 'dios', 'Diös', 'https://minasidor.dios.se/ledigt/lagenhet/'),
+  G('*', 'brinova', 'Brinova', 'https://www.brinova.se/lagenheter/', { loadMore: true }),
+  G('*', 'neobo', 'Neobo', 'https://www.neobo.se/sv/lediga-lagenheter/', { loadMore: true }),
+  G('*', 'slatto', 'Slättö', 'https://slattobostad.se/lagenheter/', { loadMore: true }),
+  G('*', 'biskopen', 'Biskopen', 'http://biskopen.se/index.php/lediga-lagenheter/'),
+  G('*', 'bofastighet', 'Bo Fastighetsförvaltning', 'https://bofastighet.se/'),
+  G('*', 'rexellent', 'Rexellent', 'https://uthyrning.rexellentpm.se/', { loadMore: true }),
+  G('*', 'crendo', 'Crendo', 'https://crendo.se/lediga-lagenheter/'),
+  G('*', 'poe', 'P&E Fastigheter', 'https://poefastigheter.se/lagenheter/', { loadMore: true }),
+  G('*', 'lindstromproperty', 'Lindström Property', 'https://www.lindstromproperty.se/lgh'),
+  G('*', 'axcell', 'Axcell', 'https://axcell.se/catalog/groups/lagenheter'),
+  G('*', 'sbf', 'SBF Bostad', 'https://sbfbostad.se/lediga-lagenheter/', { loadMore: true }),
+  G('*', 'solvedals', 'Sölvedals', 'https://solvedals.se/ledigt-att-hyra/'),
+  G('*', 'salana', 'Salana', 'https://salana.se/objekt/'),
+  G('*', 'haeglunds', 'Häglunds', 'https://www.haeglunds.se/uthyrning-hyresgaest/lediga-laegenheter/'),
+  G('*', 'stadsbostader', 'Stadsbostäder', 'https://www.stadsbostader.se/sok-boende/lediga-bostader/'),
+  G('*', 'franshill', 'Franshill', 'https://www.franshill.se/hyresledigt/lagenhet/'),
+  G('*', 'part', 'PART', 'https://www.partforvaltning.se/vara-tjanster/lediga-lagenheter/'),
+  G('*', 'pahlsson', 'Påhlsson', 'https://pahlssonfast.se/lediga-lagenheter'),
+  G('*', 'lw', 'LW Fastigheter', 'https://www.lwfastigheter.se/sok-ledigt/lagenheter/'),
+  G('*', 'eafast', 'EA Fastigheter', 'https://www.eafastigheter.se/lagenheter/'),
+  G('*', 'wennergrens', 'Wennergrens', 'https://minasidor.wennergrens.se/market/residential'),
+  G('*', 'angero', 'Angero', 'https://angero.se/soklagenhet'),
+  G('*', 'kvalitetsbostader', 'Kvalitetsbostäder', 'https://kvalitetsbostader.realportal.nu/common/portal.php?menuid=111&pageid=117'),
+  // Norrköping
+  G('norrkoping', 'hyresbostader', 'Hyresbostäder', 'https://hyresbostader.se/sok-ledigt/', { loadMore: true, paginate: true }),
+  G('norrkoping', 'westerberg', 'Westerberg', 'https://www.westerbergfastigheter.se/lediga-lagenheter/'),
+  G('norrkoping', 'bergco', 'Berg & Co', 'https://www.bergfastighet.se/lediga-bostader'),
+  G('norrkoping', 'eklof', 'Eklöf', 'https://ekloffastigheter.com/lediga-lagenheter/'),
+  G('norrkoping', 'estateconcierge', 'Estate Concierge', 'https://www.estateconcierge.se/lediga-bostader'),
+  G('norrkoping', 'ggfast', 'Gunnar Gunnarssons', 'https://www.ggfastigheter.se/homeq/'),
+  G('norrkoping', 'hembygden', 'Hembygden', 'https://www.hembygden.se/hitta-ledigt/lediga-bostader'),
+  G('norrkoping', 'nova', 'Nova', 'https://www.novafastighet.se/lediga-lagenheter/'),
+  G('norrkoping', 'prio', 'Prio', 'https://prio.se/ledigt/'),
+  G('norrkoping', 'soderstaden', 'Söderstaden', 'https://soderstaden.se/ledigt-just-nu/'),
+  G('norrkoping', 'teas', 'TEA Fastigheter', 'https://www.teasfastigheter.se/ledigalagenheter/'),
+  G('norrkoping', 'wibrant', 'Wibrant', 'https://www.wibrantfastigheter.se/ledigt.html'),
+  // Växjö
+  G('vaxjo', 'boplatsvaxjo', 'Växjöbostäder och Vidingehem', 'https://minasidor.vidingehem.se/market/residential'),
+  G('vaxjo', 'cartagena', 'CartagenaHem', 'https://cartagenahem.se/bli-hyresgast/lediga-hyreslagenheter-vaxjo/'),
+  G('vaxjo', 'famera', 'Famera', 'https://famera.se/lediga-lagenheter'),
+  G('vaxjo', 'nordiccare', 'Nordiccare', 'https://www.nordiccare.se/'),
+  G('vaxjo', 'rappe', 'Rappe', 'https://rappefastigheter.com/category/lagenheter/'),
+  G('vaxjo', 'jesab', 'Sundbergs', 'https://www.jesab.se/'),
+  G('vaxjo', 'stubor', 'Stubor', 'https://stubor.se/'),
+  // Borås
+  G('boras', 'bostaderboras', 'Bostäder i Borås', 'https://bostader.boras.se/'),
+  G('boras', '44an', '44:an', 'https://www.44an.se/lediga-hyreslagenheter/'),
+  G('boras', 'l2', 'L2 Fastigheter', 'https://www.l2fastigheter.se/lediga-bostader/'),
+  G('boras', 'larssons', 'Larssons', 'https://www.larssonsfastigheter.se/'),
+  G('boras', 'pulsen', 'Pulsen', 'https://www.pulsenfastigheter.se/lagenheter/'),
+  // Halmstad
+  G('halmstad', 'hfab', 'HFAB', 'https://www.hfab.se/hitta-ledigt/lediga-lagenheter/', { loadMore: true, paginate: true }),
+  G('halmstad', 'aspen', 'Aspen', 'https://www.aspenfastigheter.se/'),
+  G('halmstad', 'capella', 'Capella', 'https://www.capellafastigheter.se/featured-lagenhet-1-annons/'),
+  G('halmstad', 'fastighetsstaden', 'Fastighetsstaden', 'https://fastighetsstaden.se/lediga-lagenheter/'),
+  G('halmstad', 'halmstadbo', 'Halmstadbo', 'https://halmstadbo.com/lediga-lagenheter-halmstad/'),
+  // Eskilstuna
+  G('eskilstuna', 'kfast', 'Kfast', 'https://www.kfast.se/', { loadMore: true }),
+  G('eskilstuna', 'bw', 'Bengt Wicksén', 'https://www.bw.se/', { multiCity: true }),
+  G('eskilstuna', 'skogsudden', 'MB Fastigheter', 'https://skogsudden.se/lediga-lagenheter/'),
+  G('eskilstuna', 'ehem', 'Eskilstunahem', 'https://www.ehem.nu/lediga-objekt/'),
+  // Helsingborg
+  G('helsingborg', 'helsingborgshem', 'Helsingborgshem', 'https://helsingborgshem.se/ledigt/lagenhet'),
+  G('helsingborg', 'garnito', 'Garnito', 'https://www.garnito.se/ledigt/lagenhet'),
+  G('helsingborg', 'jefast', 'Jefast', 'https://www.jefast.se/ledigt/bostad'),
+  G('helsingborg', 'stenbocken', 'Stenbocken', 'https://bostad.stenbocken.se/', { loadMore: true }),
+  G('helsingborg', 'espace', 'Espace', 'https://espace-ffv.se/lagenheter/'),
+  // Gävle
+  G('gavle', 'gavlegardarna', 'Gavlegårdarna', 'https://www.gavlegardarna.se/sok-ledigt/#/sok/bostad', { loadMore: true }),
+  G('gavle', 'gastrike', 'Gästrike Fastigheter', 'https://g-f.se/?s=ledigaobjekt&typ=bostader'),
+  // Kalmar
+  G('kalmar', 'kalmarhem', 'Kalmarhem', 'https://www.kalmarhem.se/ledigt/lagenhet'),
+  G('kalmar', 'kalmarhem-student', 'Kalmarhem', 'https://www.kalmarhem.se/ledigt/studentlagenhet', { listingType: 'student' }),
+  G('kalmar', 'glebes', 'Glebes', 'https://glebe.se/lediga-lagenheter/'),
+  // Umeå, Lund, Luleå, Sundsvall, Kristianstad, Karlskrona, Östersund, Skövde, Trollhättan
+  G('umea', 'bostaden', 'Bostaden', 'https://minasidor.bostaden.umea.se/ledigt/lagenhet'),
+  G('umea', 'bostaden-student', 'Bostaden', 'https://minasidor.bostaden.umea.se/ledigt/studentlagenhet', { listingType: 'student' }),
+  G('umea', 'buref', 'Buref', 'https://buref.se/lediga-lagenheter/'),
+  G('umea', 'lerstenen', 'Lerstenen', 'https://lerstenen.se/bostad/ledigt-just-nu/'),
+  G('lund', 'lkf', 'LKF', 'https://www.lkf.se/ledigt/lagenhet?clearfilter=1'),
+  G('lund', 'afbostader', 'AF Bostäder', 'https://www.afbostader.se/lediga-bostader/?mode=0', { listingType: 'student' }),
+  G('lulea', 'lulebo', 'Lulebo', 'https://www.lulebo.se/ledigt/lagenhet'),
+  G('sundsvall', 'mitthem', 'Mitthem', 'https://www.mitthem.se/ledigt/lagenhet'),
+  G('sundsvall', 'lilium', 'Lilium', 'https://www.liliumab.se/bostader'),
+  G('kristianstad', 'abk', 'ABK', 'https://www.abk.se/'),
+  G('kristianstad', 'brpersson', 'Bröderna Persson', 'https://brpersson.com/lediga-bostader/'),
+  G('kristianstad', 'dafab', 'Dahlqvists', 'https://www.dafab.se/lagenheter/'),
+  G('kristianstad', 'hbim', 'Hyresbostäder i Malmö', 'https://hbim.se/lediga-bostader', { multiCity: true }),
+  G('karlskrona', 'karlskronahem', 'Karlskronahem', 'https://marknad.karlskronahem.se/ledigt/lagenhet'),
+  G('ostersund', 'ostersundshem', 'Östersundshem', 'https://minasidor.ostersundshem.se/market/residential'),
+  G('skovde', 'skovdebostader', 'Skövdebostäder', 'https://www.skovdebostader.se/'),
+  G('trollhattan', 'hammarnordic', 'Hammarnordic', 'https://hammarnordic.se/'),
+  G('uppsala', 'husman', 'Husman', 'https://www.husman.se/lediga-l%C3%A4genheter1/'),
 ];

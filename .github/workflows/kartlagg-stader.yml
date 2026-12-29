@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        args: ['RIKS', 'umea', 'vaxjo', 'norrkoping', 'uppsala ostersund', 'lund', 'halmstad', 'boras', 'gavle', 'kalmar', 'sundsvall lulea', 'skovde trollhattan', 'kristianstad', 'eskilstuna', 'helsingborg', 'karlskrona']
+        args: ['RIKS', 'boras kristianstad skovde trollhattan uppsala vaxjo halmstad gavle']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,7 +33,7 @@ jobs:
         run: |
           if [ "${{ matrix.args }}" = "RIKS" ]; then
             SKIP_GEOCODE=1 SOURCES_FILE=discover/new-sources.js node -r ./discover/new-cities.js run.js
-            node -e 'const d=require("../site/data/listings.json");const by={};for(const l of d.listings){const k=l.city+" "+l.source;by[k]=(by[k]||0)+1};console.log("RIKS "+JSON.stringify(by))'
+            node -e 'const d=require("../site/data/listings.json");const by={};for(const l of d.listings){const k=l.city+" "+l.source;by[k]=(by[k]||0)+1};for(const l of d.listings)console.log("L "+JSON.stringify([l.city,l.source,l.address,l.rooms,l.size,l.rent,l.type]));console.log("RIKS "+JSON.stringify(by))'
           else
             node -r ./discover/new-cities.js discover/discover.js ${{ matrix.args }}
           fi

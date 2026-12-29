@@ -129,7 +129,7 @@ function parseCard(card, source, extra = {}) {
     rent,
     availableFrom: parseDate(head) || parseDate(text),
     type: parseType(head, extra.sourceType || source.listingType),
-    url: card.url || extra.pageUrl || source.url,
+    url: (/\.(pdf|png|jpe?g|webp)(\?|$)/i.test(card.url || '') ? null : card.url) || extra.pageUrl || source.url, // planritningar är inte annonsen
     img: source.noImages ? null : cleanImg(card.img),
     snippet: snippet(card.text),
   };

@@ -159,7 +159,7 @@ module.exports = [
   // Växjö
   // =====================================================================================================
   { city: 'vaxjo', id: 'boplatsvaxjo', name: 'Växjöbostäder och Vidingehem', site: 'https://www.boplats.vaxjo.se', type: 'momentum', url: 'https://minasidor.vidingehem.se/market/residential' },
-  { city: 'vaxjo', id: 'cartagena', name: 'CartagenaHem', site: 'https://cartagenahem.se', type: 'generic', url: 'https://cartagenahem.se/bli-hyresgast/lediga-hyreslagenheter-vaxjo/' },
+  { city: 'vaxjo', id: 'cartagena', name: 'CartagenaHem', site: 'https://cartagenahem.se', type: 'generic', url: 'https://cartagenahem.se/bli-hyresgast/lediga-hyreslagenheter-vaxjo/', textMustMatch: 'tillträde' },
   { city: 'vaxjo', id: 'famera', name: 'Famera Fastigheter', site: 'https://famera.se', type: 'generic', url: 'https://famera.se/lediga-lagenheter' },
   { city: 'vaxjo', id: 'nordiccare', name: 'Nordiccare', site: 'https://www.nordiccare.se', type: 'generic', url: 'https://www.nordiccare.se/' },
   { city: 'vaxjo', id: 'rappe', name: 'Rappe Fastigheter', site: 'https://rappefastigheter.com', type: 'generic', url: 'https://rappefastigheter.com/category/lagenheter/' },

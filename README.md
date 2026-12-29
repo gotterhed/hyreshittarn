@@ -15,7 +15,7 @@ GitHub Actions (varje timme)
      → parse.js tolkar rum, kvm, hyra, inflytt, adress
      → geo.js geokodar adressen (OpenStreetMap) och räknar ut område (Centrum/Norr/Söder/Väster/Öster)
      → site/data/listings.json
-  └─ publiceras med GitHub Pages tillsammans med webbappen i site/
+  └─ webbappen i site/ publiceras på Cloudflare Workers (och GitHub Pages tills flytten är klar, se SETUP.md)
 ```
 
 Webbappen (`site/`) är ren HTML/CSS/JS utan byggsteg. Den laddar `data/listings.json` och filtrerar i webbläsaren.

@@ -9,14 +9,37 @@
 > (”DNS only”), samt Resends `resend._domainkey` (TXT), `send` och `rsend` (CNAME) och `_dmarc` (TXT).
 > Guiden nedan beskriver hur det gjordes, om något behöver göras om.
 
+## Hosting: flytt från GitHub Pages till Cloudflare
+
+GitHub Pages får inte användas för att driva en verksamhet eller ta betalt, så sajten flyttas till Cloudflare Workers
+(statiska filer, gratis utan tak på antal besök). Skrapningen körs kvar i GitHub Actions tills vidare.
+Varje körning publicerar till båda ställena tills flytten är klar. Cloudflares gräns för antal byggen
+gäller inte, eftersom filerna laddas upp färdiga med `wrangler deploy`.
+
+1. **Nyckel:** Cloudflare → Manage Account → Account API Tokens → Create Token → mallen *Edit Cloudflare Workers*.
+   Begränsa den till det egna kontot och zonen `lagenhetsradarn.se`.
+2. **GitHub-hemligheter** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` och `CLOUDFLARE_ACCOUNT_ID`.
+3. Kör workflowen. Kontrollera sajten på `lagenhetsradarn.<konto>.workers.dev` (inloggning går inte att testa där,
+   Turnstile släpper bara igenom `lagenhetsradarn.se`).
+4. Kontrollera i Cloudflare för `lagenhetsradarn.se`:
+   - SSL/TLS → Edge Certificates: *Universal SSL* är aktivt för domänen och `*.lagenhetsradarn.se`.
+   - Scrape Shield: stäng av *Email Address Obfuscation* (den lägger in ett skript som sajtens CSP blockerar).
+   - Rules → Redirect Rules: mallen *Redirect from WWW to root*.
+5. **Byt:** DNS → slå på proxy (orange moln) för de fyra A-posterna och `www`. Rör inte Resend- eller MX-posterna.
+6. Testa startsidan, inloggning, `/admin`, `/priser` och `www`.
+
+**Backa:** slå av proxyn (grått moln) på samma poster, så svarar GitHub Pages igen.
+När allt fungerat några dagar: ta bort `deploy`-jobbet, stäng av Pages och ta bort GitHub ur raden om drift i `site/integritet.html`.
+
+---
+
 Allt är redan byggt. Det som saknas är konton och nycklar, och de skapar du själv. Räkna med ungefär 30 minuter.
-Sajten ligger kvar på GitHub Pages och behöver ingen annan server.
+
 
 ## 0. Domän (rekommenderas)
 
 Resend skickar bara mejl till andra mottagare än dig själv när avsändardomänen är verifierad.
 Köp en domän, till exempel `hyreshittan.se`, hos Loopia, One.com eller Namecheap för runt 100–150 kr om året.
-Peka den gärna mot GitHub Pages också. Det görs under Settings → Pages → Custom domain.
 
 ## 1. Supabase (inloggning + databas)
 

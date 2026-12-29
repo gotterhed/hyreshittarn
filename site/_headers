@@ -1,0 +1,16 @@
+# Säkerhetshuvuden som Cloudflare skickar med varje sida. GitHub Pages kunde inte sätta sådana.
+# Sidornas egen Content-Security-Policy (meta-taggen) gäller också; båda måste uppfyllas.
+/*
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/admin*
+  X-Robots-Tag: noindex
+
+# Testadressen ska inte synas i sökmotorer
+https://:project.:account.workers.dev/*
+  X-Robots-Tag: noindex

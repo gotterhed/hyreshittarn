@@ -221,7 +221,7 @@
           <button class="wbtn" data-toggle="${w.id}">${w.active ? 'Pausa' : 'Starta'}</button>
           <button class="wbtn" data-del="${w.id}" aria-label="Ta bort">🗑</button>
         </div>`).join('') : hasPlan ? '<p>Inga bevakningar än. Ställ in filtren och tryck på ”🔔 Bevaka sökningen”. Du kan ha hur många du vill.</p>' : ''}</div>
-      <p style="margin-top:18px"><button class="link-btn" id="logout">Logga ut</button> · <button class="link-btn" id="deleteAcc">Radera konto</button> · <a href="integritet.html" class="link-btn">Integritetspolicy</a></p>`;
+      <p style="margin-top:18px"><button class="link-btn" id="logout">Logga ut</button> · <button class="link-btn" id="deleteAcc">Radera konto</button> · <a href="om-oss.html" class="link-btn">Om oss</a> · <a href="priser.html" class="link-btn">Priser</a> · <a href="integritet.html" class="link-btn">Integritetspolicy</a></p>`;
     open();
   }
 

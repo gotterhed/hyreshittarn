@@ -46,7 +46,7 @@ function parseRent(t) {
 }
 
 function parseDate(t) {
-  if (/omgående|ledig nu|snarast|direkt/i.test(t)) return 'Omgående';
+  if (/omgående|ledig nu|snarast|(?<!lägenhet |bostad )direkt/i.test(t)) return 'Omgående';
   let m = t.match(/(20\d{2})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
   // Bara år och månad, t.ex. "2027-04" (Görtz): räknas som den 1:a i månaden

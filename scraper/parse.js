@@ -16,7 +16,7 @@ function firstValid(t, res, ok) {
 }
 
 function parseRooms(t) {
-  const r = firstValid(t, [/rum\s*:\s*(\d+(?:[.,]5)?)/i, /antal rum\s*:?\s*(\d+(?:[.,]5)?)/i, /(\d+(?:[.,]5)?)\s*(?:r\.?\s?o\.?\s?k\.?v?|rok|rkv|rk\b|r&k|rum)/i], v => v > 0 && v <= 10);
+  const r = firstValid(t, [/\brum\s+(\d+(?:[.,]5)?)\s*r\.?o\.?k/i, /rum\s*:\s*(\d+(?:[.,]5)?)/i, /antal rum\s*:?\s*(\d+(?:[.,]5)?)/i, /(\d+(?:[.,]5)?)\s*(?:r\.?\s?o\.?\s?k\.?v?|rok|rkv|rk\b|r&k|rum)/i], v => v > 0 && v <= 10);
   if (r != null) return r;
   let m = t.match(/\b(ett|en|två|tre|fyra|fem|sex)\s+rum/i);
   if (m) return WORDNUM[m[1].toLowerCase()];
@@ -36,7 +36,9 @@ function parseRent(t) {
   let m;
   while ((m = re1.exec(t))) cands.push(m[1]);
   while ((m = re2.exec(t))) cands.push(m[1]);
-  for (const c of cands) {
+  // "Ny hyra från 2027" är ett årtal: prövas sist.
+  const year = c => /^20[23]\d$/.test(c);
+  for (const c of [...cands.filter(c => !year(c)), ...cands.filter(year)]) {
     const v = num(c.replace(/\./g, ''));
     if (v >= 1500 && v <= 60000) return Math.round(v);
   }

@@ -18,4 +18,10 @@ const cases=[
  {title:'',text:'3 ROK\t80 kvm\t13 776:-\t2027-04\t3\t33A-1301\tKlostergatan 33A, Örebro\tNyproduktion'},
  {title:'',text:'Lägenhet · , Örebro C\nGrubbensgatan 4 Lgh 1301\nGrubbensgatan 4, Söder\n1 rum och kök\n51 m²\nVåning 3\n8 125 kr/mån\nTillträde 2027-02-01'},
 ];
+const assert=require('assert');
+const one=(text,want)=>{const l=parseCard({title:'',text},S);for(const k in want)assert.strictEqual(l&&l[k],want[k],text)};
+one('Apotekare Reinholds väg 20\nVåning\nvån 6\nRum\n1 rok\nBoarea\n37 kvm\nHyra\n6267:-*',{rooms:1,size:37,rent:6267});
+one('Seminarievägen 40\n4 RUM OCH KÖK\nNy hyra från 2027\n10 330 kr/mån',{rooms:4,rent:10330});
+one('Luntgatan 43\n1 rok\n34 kvm\nHyra från 2027-02-01\n6 050 kr/mån',{rent:6050});
+one('Tillgänglig från 2027-01-01\nVallås torg 1\n6016 kr/mån, 1 rum och kök, 36,4 kvm',{address:'Vallås torg 1',rent:6016});
 for(const c of cases) console.log(JSON.stringify(parseCard(c,S,{detailText:c.detail})));

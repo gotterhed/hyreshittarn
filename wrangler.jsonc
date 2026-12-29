@@ -1,0 +1,13 @@
+{
+  // Lägenhetsradarns sajt på Cloudflare Workers (statiska filer, ingen serverkod).
+  // Filerna i site/ publiceras av .github/workflows/scrape.yml.
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "lagenhetsradarn",
+  "compatibility_date": "2026-12-29",
+  "assets": { "directory": "./site" },
+  // Rutten börjar gälla först när DNS-posterna får proxy på (orange moln), se SETUP.md.
+  "routes": [{ "pattern": "lagenhetsradarn.se/*", "zone_name": "lagenhetsradarn.se" }],
+  // Testadressen lagenhetsradarn.<konto>.workers.dev
+  "workers_dev": true,
+  "preview_urls": false
+}

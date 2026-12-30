@@ -210,10 +210,9 @@
       $('#liveText').textContent = `Ögonblicksbild ${new Date(updatedAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })} · ${DATA.length} bostäder`;
       return;
     }
-    const next = Math.max(0, 15 - Math.round((Date.now() - Date.parse(updatedAt)) / 6e4) % 15);
     const src = citySources();
     $('#liveText').textContent = `Uppdaterad ${ago(updatedAt)} · ${DATA.filter(inCity).length} bostäder från ${src.filter(s => s.ok && s.count).length || '–'} hyresvärdar`;
-    $('#live').title = `Senast hämtat ${new Date(updatedAt).toLocaleString('sv-SE')}. Nästa hämtning om ca ${next} min.`;
+    $('#live').title = `Senast hämtat ${new Date(updatedAt).toLocaleString('sv-SE')}. Hyresvärdarna läses av varje timme mellan 08 och 18.`;
   }
 
   // ---------- events ----------

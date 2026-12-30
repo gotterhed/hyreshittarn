@@ -89,7 +89,7 @@ window.HH_CONFIG = {
 
 1. En besökare trycker **Logga in → Skapa konto**, anger mejl och lösenord (minst 10 tecken), godkänner integritetspolicyn och bekräftar via ett mejl. Glömt lösenord och Radera konto finns inbyggt.
 2. Besökaren ställer in sina filter och trycker **🔔 Bevaka sökningen**. Filtren sparas i Supabase. Kräver betalplan (tabellen `subscriptions`, se `supabase/subscriptions.sql`); då är antalet fritt. Gratiskonton kan inte bevaka.
-3. Var 15:e minut hämtar GitHub Actions nya annonser. Därefter jämför `scraper/notify.js` de nya annonserna med alla aktiva bevakningar från konton med betalplan och mejlar träffarna via Resend. Samma annons mejlas aldrig två gånger.
+3. Varje timme mellan 08 och 18 (svensk tid) hämtar GitHub Actions nya annonser. Därefter jämför `scraper/notify.js` de nya annonserna med alla aktiva bevakningar från konton med betalplan och mejlar träffarna via Resend. Samma annons mejlas aldrig två gånger.
 4. Varje mejl har en länk för att avsluta bevakningen. Under **Mina bevakningar** på sajten kan man också pausa, visa eller ta bort bevakningar.
 
 ## Gatubilder från Mapillary

@@ -2,7 +2,7 @@
 // och mellan källor (så att samma lägenhet inte visas eller mejlas dubbelt).
 const HOUR = 36e5;
 const REMEMBER = 30 * 24 * HOUR;  // en annons som försvinner och kommer tillbaka inom 30 dagar är inte ny
-const SAME_AFTER = 6 * HOUR;      // byter annonsen länk känns den igen på adress, rum, storlek och hyra om den nyss syntes
+const SAME_AFTER = 16 * HOUR;     // (nattuppehållet är 14 timmar) byter annonsen länk känns den igen på adress, rum, storlek och hyra om den nyss syntes
 
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9åäö]/g, '');
 const homeKey = l => `${l.city || 'orebro'}|${norm(l.address)}|${l.rooms || ''}|${l.size ? Math.round(l.size) : ''}`;

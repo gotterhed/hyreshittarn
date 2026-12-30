@@ -11,6 +11,7 @@ let [m, n] = run([], [L()], 0); assert.equal(n, 1);
 [m, n] = run(m, [], 4); [m, n] = run(m, [L({ url: 'https://a/1?s=2' })], 100); assert.equal(n, 0, 'tillbaka efter fyra dygn');
 [m, n] = run(m, [L({ url: 'https://a/1?s=2' }), L({ url: 'https://a/2' })], 101); assert.equal(n, 1, 'likadan granne är ny');
 [m, n] = run(m, [L({ url: 'https://a/3' }), L({ url: 'https://a/2' })], 150); assert.equal(n, 1, 'annan lägenhet två dygn senare är ny');
+{ let [q] = run([], [L()], 18); let k; [q, k] = run(q, [L({ url: 'https://a/1?s=9' })], 32); assert.equal(k, 0, 'ny länk efter nattuppehållet är inte ny'); }
 const two = [L({ url: 'https://a/2' }), L({ url: 'https://a/2' })]; track(two, m, at(151)); assert.notEqual(two[0].id, two[1].id);
 assert.equal(track([], seed([{ ...L(), id: 'q', firstSeen: at(0) }], at(0)), at(24 * 31)).length, 0, 'glöms efter 30 dagar');
 

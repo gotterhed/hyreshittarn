@@ -1,7 +1,8 @@
 name: Hämta annonser och publicera
 
 on:
-  # Huvudklockan är jobbet "nasta-timme" längst ner: varje körning startar nästa vid nästa hela timme.
+  # Huvudklockan är jobbet "nasta-timme" längst ner: varje körning startar nästa vid nästa hela timme
+  # mellan FORSTA och SISTA (svensk tid). På natten hämtas inget.
   # GitHubs schema är opålitligt (kör ibland bara var 3:e–6:e timme) och finns kvar som reserv
   # om kedjan skulle brytas. Reserven hoppar över hämtningen när kedjan lever (jobbet "reserv").
   schedule:
@@ -10,7 +11,13 @@ on:
   push:
     branches: [main]
 
+env:
+  FORSTA: 8    # första hämtningen kl 08
+  SISTA: 18    # sista hämtningen kl 18
+
 jobs:
+  # kor: ja = hämta, natt = hämta inte men vänta på morgonen, nej = en annan körning sköter det redan.
+  # Den som startar en körning för hand (eller slår ihop kod) får alltid en hämtning, även på natten.
   # Schemat är bara reserv: pågår redan en annan körning (hämtar, eller väntar på nästa hela timme) behövs den inte.
   reserv:
     runs-on: ubuntu-latest
@@ -26,8 +33,13 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           EVENT: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
         run: |
           kor=ja
+          h=$(TZ=Europe/Stockholm date +%-H)
+          if [ "$EVENT" = schedule ] || [ "$ACTOR" = "github-actions[bot]" ]; then
+            if [ "$h" -lt "$FORSTA" ] || [ "$h" -gt "$SISTA" ]; then kor=natt; fi
+          fi
           if [ "$EVENT" = schedule ]; then
             andra=$(gh api "repos/$REPO/actions/workflows/scrape.yml/runs?branch=main&per_page=20" \
               --jq "[.workflow_runs[] | select(.id != $RUN_ID and .status != \"completed\")] | length") || andra=0
@@ -195,14 +207,14 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: npx --yes wrangler@4.177.0 deploy
 
-  # Startar nästa hämtning vid nästa hela timme (workflow_dispatch med GITHUB_TOKEN är tillåtet).
-  # Bara en körning i taget får vänta: börjar en nyare vänta avbryts den äldre. Då startar en hämtning i timmen.
-  # (Tidigare väckte två köer nästa körning med en sekunds mellanrum, och båda startade.)
+  # Startar nästa hämtning (workflow_dispatch med GITHUB_TOKEN är tillåtet).
+  # Ett jobb får köra högst 6 timmar. På natten väntar det därför 5 timmar i taget och startar en körning som bara väntar vidare.
+  # Bara en körning i taget får vänta: börjar en nyare vänta avbryts den äldre, så att det aldrig blir dubbla hämtningar.
   nasta-timme:
-    needs: [scrape, deploy]
-    if: always() && needs.scrape.result != 'cancelled' && needs.scrape.result != 'skipped' && github.ref == 'refs/heads/main'
+    needs: [reserv, scrape, deploy]
+    if: always() && needs.reserv.outputs.kor != 'nej' && needs.scrape.result != 'cancelled' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 330
     concurrency:
       group: nasta-timme
       cancel-in-progress: true
@@ -212,11 +224,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
-      - name: Vänta till nästa hela timme och starta nästa hämtning
+      - name: Vänta till nästa hämtning och starta den
         run: |
           now=$(date +%s)
-          wait=$(( 3600 - now % 3600 ))
-          echo "Väntar $wait s (till $(date -u -d @$((now + wait)) +%H:%M:%S) UTC)"
+          mal=$(( now - now % 3600 + 3600 ))
+          while h=$(TZ=Europe/Stockholm date -d @$mal +%-H); [ "$h" -lt "$FORSTA" ] || [ "$h" -gt "$SISTA" ]; do mal=$(( mal + 3600 )); done
+          wait=$(( mal - now ))
+          echo "Nästa hämtning: $(TZ=Europe/Stockholm date -d @$mal '+%F %H:%M')"
+          if [ "$wait" -gt 18000 ]; then wait=18000; echo "Väntar 5 timmar först."; fi
           sleep $wait
           gh workflow run scrape.yml --ref main -R "$REPO"
-          echo "Startade nästa hämtning."

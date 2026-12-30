@@ -44,7 +44,7 @@ Köp en domän, till exempel `hyreshittan.se`, hos Loopia, One.com eller Nameche
 ## 1. Supabase (inloggning + databas)
 
 1. Skapa ett gratiskonto på https://supabase.com och välj **New project**. Välj region **Stockholm (eu-north-1)**.
-2. Öppna **SQL Editor → New query**, klistra in hela `supabase/schema.sql` och tryck **Run**. Gör sedan samma sak med `admin.sql`, `hardening.sql` och `subscriptions.sql`, i den ordningen.
+2. Öppna **SQL Editor → New query**, klistra in hela `supabase/schema.sql` och tryck **Run**. Gör sedan samma sak med `admin.sql`, `hardening.sql`, `subscriptions.sql` och `security2.sql`, i den ordningen.
 3. Gå till **Authentication → Sign In / Providers → Email**: låt *Enable Email provider* och *Confirm email* vara på, sätt *Minimum password length* till **10**.
 4. Gå till **Authentication → URL Configuration**.
    - **Site URL:** sajtens adress, t.ex. `https://gotterhed.github.io/hyreshittarn/` (eller din domän).

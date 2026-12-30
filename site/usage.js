@@ -30,7 +30,7 @@
     if (uid && !viewed) { viewed = true; log('view', { path: location.pathname }); }
     if (uid && adminChecked !== uid) {
       adminChecked = uid;
-      const { data } = await sb.rpc('is_admin');
+      const { data } = await sb.rpc('is_admin_account');
       if (data && !document.getElementById('adminLink')) {
         const a = Object.assign(document.createElement('a'), { id: 'adminLink', href: 'admin.html', className: 'account-btn', textContent: '📊 Admin' });
         a.style.textDecoration = 'none';

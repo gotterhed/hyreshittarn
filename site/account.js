@@ -154,10 +154,25 @@
     });
   }
 
-  function showNewPassword() {
+  // Har kontot tvåstegsinloggning (admin) kräver Supabase koden innan lösenordet kan bytas.
+  async function needsCode() {
+    const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    return !!data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2';
+  }
+  async function enterCode(code) {
+    const { data } = await sb.auth.mfa.listFactors();
+    const f = data && data.totp && data.totp[0];
+    if (!f) return false;
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+    return !error;
+  }
+
+  async function showNewPassword() {
+    const mfa = await needsCode();
     body.innerHTML = `
       <h2>Välj nytt lösenord</h2>
       <form id="pwForm"><input type="password" id="newPw" required minlength="${minPw}" placeholder="Nytt lösenord (minst ${minPw} tecken)" autocomplete="new-password">
+      ${mfa ? '<input type="text" id="pwCode" inputmode="numeric" maxlength="6" placeholder="Kod från din kod-app" autocomplete="one-time-code" aria-label="Kod från din kod-app" style="margin-top:10px">' : ''}
       <div class="form-err" id="pwErr" hidden></div>
       <button class="primary">Spara lösenord</button></form>`;
     open();
@@ -166,6 +181,7 @@
       const pw = $('#newPw').value;
       const show = m => { $('#pwErr').textContent = m; $('#pwErr').hidden = false; };
       if (pw.length < minPw) return show(`Minst ${minPw} tecken.`);
+      if (mfa && await needsCode() && !await enterCode($('#pwCode').value.replace(/\D/g, ''))) return show('Koden stämmer inte. Prova nästa kod i appen.');
       const { error } = await sb.auth.updateUser({ password: pw });
       if (error) return show(svError(error));
       close(); toast('Lösenordet är bytt');
@@ -183,7 +199,7 @@
     $('#delYes').addEventListener('click', async () => {
       $('#delYes').disabled = true;
       const { error } = await sb.rpc('delete_my_account');
-      if (error) { $('#delYes').disabled = false; return toast('Kunde inte radera: ' + error.message); }
+      if (error) { $('#delYes').disabled = false; return (console.error(error), toast('Kunde inte radera kontot just nu. Försök igen.')); }
       await sb.auth.signOut();
       close(); toast('Ditt konto och alla uppgifter är raderade');
     });
@@ -196,8 +212,11 @@
     if (/already registered|already exists/i.test(m)) return 'Det finns redan ett konto med den mejladressen. Logga in i stället.';
     if (/weak|pwned|leaked/i.test(m)) return 'Lösenordet är för svagt eller har förekommit i dataläckor. Välj ett annat.';
     if (/captcha/i.test(m)) return 'Säkerhetskontrollen misslyckades. Försök igen.';
-    if (/rate limit/i.test(m)) return 'För många försök. Vänta en stund och prova igen.';
-    return m;
+    if (/rate limit|only request this after/i.test(m)) return 'För många försök. Vänta en stund och prova igen.';
+    if (/different from the old/i.test(m)) return 'Välj ett annat lösenord än det du har nu.';
+    if (/expired|session missing|not found/i.test(m)) return 'Länken har gått ut. Begär en ny och försök igen.';
+    console.error('Konto:', e);   // detaljerna stannar i konsolen
+    return 'Något gick fel. Försök igen om en stund.';
   }
 
   function showWatches() {
@@ -272,7 +291,7 @@
     $('#saveForm').addEventListener('submit', async e => {
       e.preventDefault();
       const { error } = await sb.from('saved_searches').insert({ name: $('#saveName').value.trim() || name, filters: f, email: user.email });
-      if (error) { if (!/Betalplan krävs/.test(error.message)) return toast('Kunde inte spara: ' + error.message); await refresh(); return showPlans(); }
+      if (error) { if (!/Betalplan krävs/.test(error.message)) return (console.error(error), toast('Kunde inte spara just nu. Försök igen.')); await refresh(); return showPlans(); }
       await refresh();
       close();
       toast('Bevakningen är sparad. Vi mejlar när något nytt dyker upp!');
@@ -344,6 +363,8 @@
   });
 
   async function start() {
+    // Supabase hinner ofta meddela PASSWORD_RECOVERY innan vi lyssnar, så länken känns igen här i stället.
+    let recovery = /[#&]type=recovery(&|$)/.test(location.hash);
     await loadLib();
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, detectSessionInUrl: true } });
     window.HH = window.HH || {}; window.HH.sb = sb; // används av usage.js (statistik) och adminlänken
@@ -360,13 +381,14 @@
     user = session ? session.user : null;
     await refresh();
     if (user) await unlock(); else lock();
+    if (user && recovery) await showNewPassword(); else recovery = false;
     sb.auth.onAuthStateChange(async (ev, s) => {
       const was = user;
       user = s ? s.user : null;
       await refresh();
       if (user && locked) await unlock();
       if (!user && !locked) lock();
-      if (ev === 'PASSWORD_RECOVERY') return showNewPassword();
+      if (ev === 'PASSWORD_RECOVERY' && !recovery) return showNewPassword();
       if (!was && user && ev === 'SIGNED_IN') toast(`Inloggad som ${user.email}`);
     });
 

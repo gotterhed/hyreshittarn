@@ -58,6 +58,8 @@ async function main() {
   const searches = await db('rpc/searches_to_notify?select=*'); // bara aktiva bevakningar från konton med abonnemang
   let sent = 0, failed = 0;
   for (const s of searches) {
+   // Ett fel i en bevakning (t.ex. trasiga filter) får aldrig stoppa mejlen till alla andra.
+   try {
     let hits = fresh.filter(l => Date.parse(l.firstSeen) > Date.parse(s.created_at) && matches(l, s.filters));
     if (!hits.length) continue;
     const done = await db(`notified?search_id=eq.${s.id}&listing_id=in.(${hits.map(h => `"${h.id}"`).join(',')})&select=listing_id`);
@@ -80,6 +82,7 @@ async function main() {
     await db('notified', { method: 'POST', body: JSON.stringify(hits.map(h => ({ search_id: s.id, listing_id: h.id }))), headers: { Prefer: 'resolution=ignore-duplicates' } });
     await db(`saved_searches?id=eq.${s.id}`, { method: 'PATCH', body: JSON.stringify({ last_notified_at: new Date().toISOString() }) });
     sent++;
+   } catch (e) { console.error(`Bevakning ${s.id} hoppades över: ${e.message}`); failed++; }
   }
   console.log(`${fresh.length} nya annonser, ${searches.length} bevakningar, ${sent} mejl skickade, ${failed} misslyckade.`);
   if (failed) process.exitCode = 1;

@@ -129,10 +129,15 @@ function parseCard(card, source, extra = {}) {
     rent,
     availableFrom: parseDate(head) || parseDate(text),
     type: parseType(head, extra.sourceType || source.listingType),
-    url: (/\.(pdf|png|jpe?g|webp)(\?|$)/i.test(card.url || '') ? null : card.url) || extra.pageUrl || source.url, // planritningar är inte annonsen
+    url: safeUrl((/\.(pdf|png|jpe?g|webp)(\?|$)/i.test(card.url || '') ? null : card.url) || extra.pageUrl || source.url, source.url), // planritningar är inte annonsen
     img: source.noImages ? null : cleanImg(card.img),
     snippet: snippet(card.text),
   };
+}
+
+// Länken till annonsen: bara vanliga webbadresser (aldrig javascript: eller data: från en främmande sida).
+function safeUrl(u, fallback) {
+  return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : fallback;
 }
 
 // Hyresvärdens annonsbild: bara https-adresser till riktiga foton (inga loggor, ikoner eller platshållare).

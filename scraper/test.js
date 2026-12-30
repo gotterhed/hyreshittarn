@@ -24,4 +24,8 @@ one('Apotekare Reinholds väg 20\nVåning\nvån 6\nRum\n1 rok\nBoarea\n37 kvm\nH
 one('Seminarievägen 40\n4 RUM OCH KÖK\nNy hyra från 2027\n10 330 kr/mån',{rooms:4,rent:10330});
 one('Luntgatan 43\n1 rok\n34 kvm\nHyra från 2027-02-01\n6 050 kr/mån',{rent:6050});
 one('Tillgänglig från 2027-01-01\nVallås torg 1\n6016 kr/mån, 1 rum och kök, 36,4 kvm',{address:'Vallås torg 1',rent:6016});
+// Länkar från hyresvärdarnas sidor: bara http(s) släpps igenom, annars används källans egen adress.
+const link=url=>parseCard({title:'',text:'Vallås torg 1\n6016 kr/mån, 1 rum och kök, 36,4 kvm',url},S).url;
+assert.strictEqual(link('https://vard.se/1'),'https://vard.se/1');
+for(const bad of ['javascript:alert(1)','data:text/html,x',' javascript:x']) assert.strictEqual(link(bad),S.url);
 for(const c of cases) console.log(JSON.stringify(parseCard(c,S,{detailText:c.detail})));

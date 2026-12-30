@@ -48,6 +48,45 @@
     });
   }
 
+  // ---------- tvåstegsinloggning (kod-app). Databasen kräver koden för all admindata när den är påslagen. ----------
+  const codeInput = '<input type="text" id="code" inputmode="numeric" maxlength="7" placeholder="6 siffror" autocomplete="one-time-code" aria-label="Kod från din kod-app" required>';
+  function codeForm(factorId, onDone) {
+    $('#cf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('#cf button'); btn.disabled = true;
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: $('#code').value.replace(/\D/g, '') });
+      btn.disabled = false;
+      if (error) { console.error(error); $('#er').textContent = 'Koden stämmer inte. Prova nästa kod i appen.'; $('#code').value = ''; $('#code').focus(); } else onDone();
+    });
+    $('#code').focus();
+  }
+  async function codeView() {
+    const { data, error } = await sb.auth.mfa.listFactors();
+    const f = data && data.totp && data.totp[0];
+    if (error || !f) { console.error(error); app.innerHTML = '<div class="center"><h2>Kunde inte hämta tvåstegsinloggningen</h2><p>Ladda om sidan och försök igen.</p></div>'; return; }
+    app.innerHTML = `<div class="center"><h2>Ange koden</h2><p>Öppna din kod-app och skriv koden för Lägenhetsradarn.</p>
+      <form id="cf">${codeInput}<div class="err" id="er"></div><button style="width:100%">Fortsätt</button></form></div>`;
+    codeForm(f.id, load);
+  }
+  async function enrollView() {
+    // Rensa halvfärdiga försök, annars krockar namnet.
+    const { data: l } = await sb.auth.mfa.listFactors();
+    for (const f of ((l && l.all) || []).filter(f => f.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: f.id });
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Lägenhetsradarn', friendlyName: 'Kod-app' });
+    if (error) { console.error(error); app.innerHTML = '<div class="center"><h2>Det gick inte att starta</h2><p>Ladda om sidan och försök igen.</p></div>'; return; }
+    app.innerHTML = `<div class="center"><h2>Slå på tvåstegsinloggning</h2>
+      <p>1. Skanna rutan med en kod-app, till exempel Google Authenticator eller Lösenord på iPhone.</p>
+      <p style="text-align:center"><img id="qr" alt="QR-kod för kod-appen" width="200" height="200"></p>
+      <p style="font-size:13px">Går det inte att skanna? Skriv in nyckeln för hand:<br><code id="sec" style="word-break:break-all"></code></p>
+      <p>2. Skriv koden som appen visar.</p>
+      <form id="cf">${codeInput}<div class="err" id="er"></div><button style="width:100%">Slå på</button></form>
+      <p style="text-align:center;margin-bottom:0"><button class="ghost" id="later">Inte nu</button></p></div>`;
+    $('#qr').src = 'data:image/svg+xml,' + encodeURIComponent(data.totp.qr_code.replace(/^data:image\/svg\+xml;utf-8,/, ''));
+    $('#sec').textContent = data.totp.secret;
+    $('#later').addEventListener('click', load);
+    codeForm(data.id, load);
+  }
+
   // Stapeldiagram, en serie, med hovring (tooltip) per stapel.
   function bars(rows, key, label, unit = '') {
     const max = Math.max(1, ...rows.map(r => r[key]));
@@ -136,12 +175,23 @@
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return loginView();
     $('#logout').hidden = false; $('#reload').hidden = false;
+    const { data: aal, error: aalErr } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aalErr) console.error(aalErr);
+    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return codeView();
     const { data, error } = await sb.rpc('admin_stats');
     if (error) {
-      app.innerHTML = `<div class="center"><h2>Ingen behörighet</h2><p>Kontot ${esc(session.user.email)} är inte admin, eller så är databasen inte uppsatt än.</p><p class="err">${esc(error.message)}</p></div>`;
+      console.error(error);
+      // Slogs koden på från en annan enhet vet den här webbläsaren inte om det än: fråga Supabase.
+      const { data: fl } = await sb.auth.mfa.listFactors();
+      if (aal && aal.currentLevel !== 'aal2' && fl && fl.totp && fl.totp.length) return codeView();
+      app.innerHTML = `<div class="center"><h2>Ingen behörighet</h2><p>Kontot ${esc(session.user.email)} är inte admin, eller så är databasen inte uppsatt än.</p></div>`;
       return;
     }
     render(data);
+    if (!aal || aal.nextLevel !== 'aal2') {
+      $('main').insertAdjacentHTML('afterbegin', '<div class="panel mfa"><p><b>Slå på tvåstegsinloggning.</b> Då räcker det inte med ditt lösenord för att komma åt användarnas uppgifter.</p><button id="mfaOn">Slå på</button></div>');
+      $('#mfaOn').addEventListener('click', enrollView);
+    }
   }
   $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
   $('#reload').addEventListener('click', load);

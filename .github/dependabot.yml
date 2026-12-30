@@ -1,0 +1,14 @@
+# Föreslår uppdateringar av paket en gång i månaden. Inget ändras förrän någon godkänner förslaget.
+# site/vendor/ (Supabase och Leaflet) ligger som filer och måste uppdateras för hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ['*'] }
+  - package-ecosystem: npm
+    directory: /scraper
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
